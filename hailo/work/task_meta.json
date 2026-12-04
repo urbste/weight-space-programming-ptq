@@ -1,0 +1,33 @@
+{
+ "fp_val": 82.14,
+ "q_val": 50.68,
+ "code_ranges": {
+  "conv1": [
+   -8,
+   7
+  ],
+  "conv2": [
+   -8,
+   7
+  ],
+  "conv3": [
+   -8,
+   7
+  ],
+  "conv4": [
+   -8,
+   7
+  ],
+  "dense_conv5": [
+   -128,
+   127
+  ]
+ },
+ "rtn_hits_min": {
+  "conv1": 1,
+  "conv2": 10,
+  "conv3": 19,
+  "conv4": 57,
+  "dense_conv5": 0
+ }
+}

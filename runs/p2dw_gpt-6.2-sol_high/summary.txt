@@ -1,0 +1,5 @@
+I tuned the rounding and scales to better preserve the float32 filters’ responses, especially on smooth image regions. I also adjusted biases to offset the estimated average effect of rounding on activations and logits.
+
+I reused 42 inactive channels to carry one-tenth-scale copies of active features. The final pointwise layer used those copies to represent weight corrections in tenths of its usual quantization step, while each stored code stayed within the 4-bit range.
+
+The activation estimates came from the weight dump alone. The edited network’s accuracy is unmeasured.

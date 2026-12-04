@@ -1,0 +1,8 @@
+{
+ "arch": "hailo10h",
+ "tag": "w4_o2",
+ "model_script": "hailo/scripts/w4_o2.alls",
+ "native_test": 81.42,
+ "quantized_test": 79.76,
+ "quantized_val": 79.7
+}

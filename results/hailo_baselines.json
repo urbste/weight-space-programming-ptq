@@ -1,0 +1,267 @@
+{
+ "float_native": {
+  "test": 81.42
+ },
+ "methods": {
+  "hailo_o0": {
+   "data": "none",
+   "test": 50.13,
+   "test_ci95": [
+    49.15,
+    51.12
+   ],
+   "val": 50.68,
+   "test_bit_exact": 50.1,
+   "structure": {
+    "conv1": 0.4583,
+    "conv2": 0.4297,
+    "conv3": 0.3887,
+    "conv4": 0.4173,
+    "all_conv": 0.4118
+   },
+   "changed": {
+    "codes": {
+     "conv1": 0,
+     "conv2": 0,
+     "conv3": 0,
+     "conv4": 0,
+     "dense_conv5": 0
+    },
+    "biases": {
+     "conv1": 0,
+     "conv2": 0,
+     "conv3": 0,
+     "conv4": 0,
+     "dense_conv5": 0
+    }
+   }
+  },
+  "kernel_balance": {
+   "data": "none",
+   "test": 77.6,
+   "test_ci95": [
+    76.8,
+    78.36
+   ],
+   "val": 77.8,
+   "test_bit_exact": 77.62,
+   "structure": {
+    "conv1": 1.0,
+    "conv2": 1.0,
+    "conv3": 1.0,
+    "conv4": 1.0,
+    "all_conv": 1.0
+   },
+   "changed": {
+    "codes": {
+     "conv1": 14,
+     "conv2": 87,
+     "conv3": 369,
+     "conv4": 1084,
+     "dense_conv5": 0
+    },
+    "biases": {
+     "conv1": 0,
+     "conv2": 0,
+     "conv3": 0,
+     "conv4": 0,
+     "dense_conv5": 0
+    }
+   },
+   "vs_hailo_o0": {
+    "diff_pp": 27.47,
+    "ci95": [
+     26.36,
+     28.53
+    ],
+    "mcnemar_p": 0.0
+   }
+  },
+  "bias_corr_har_stats": {
+   "data": "HAR calib. stats",
+   "test": 73.13,
+   "test_ci95": [
+    72.24,
+    73.96
+   ],
+   "val": 73.44,
+   "test_bit_exact": 72.95,
+   "structure": {
+    "conv1": 0.4583,
+    "conv2": 0.4297,
+    "conv3": 0.3887,
+    "conv4": 0.4173,
+    "all_conv": 0.4118
+   },
+   "changed": {
+    "codes": {
+     "conv1": 0,
+     "conv2": 0,
+     "conv3": 0,
+     "conv4": 0,
+     "dense_conv5": 0
+    },
+    "biases": {
+     "conv1": 8,
+     "conv2": 16,
+     "conv3": 32,
+     "conv4": 48,
+     "dense_conv5": 10
+    }
+   },
+   "vs_hailo_o0": {
+    "diff_pp": 23.0,
+    "ci95": [
+     21.98,
+     23.98
+    ],
+    "mcnemar_p": 0.0
+   }
+  },
+  "kernel_balance_bias_corr": {
+   "data": "HAR calib. stats",
+   "test": 79.27,
+   "test_ci95": [
+    78.48,
+    80.04
+   ],
+   "val": 79.08,
+   "test_bit_exact": 79.34,
+   "structure": {
+    "conv1": 1.0,
+    "conv2": 1.0,
+    "conv3": 1.0,
+    "conv4": 1.0,
+    "all_conv": 1.0
+   },
+   "changed": {
+    "codes": {
+     "conv1": 14,
+     "conv2": 87,
+     "conv3": 369,
+     "conv4": 1084,
+     "dense_conv5": 0
+    },
+    "biases": {
+     "conv1": 8,
+     "conv2": 16,
+     "conv3": 32,
+     "conv4": 48,
+     "dense_conv5": 10
+    }
+   },
+   "vs_hailo_o0": {
+    "diff_pp": 29.14,
+    "ci95": [
+     28.06,
+     30.23
+    ],
+    "mcnemar_p": 0.0
+   },
+   "vs_kernel_balance": {
+    "diff_pp": 1.67,
+    "ci95": [
+     1.22,
+     2.17
+    ],
+    "mcnemar_p": 5.29e-12
+   }
+  },
+  "hailo_o1": {
+   "data": "bias correction, 64 calib. images",
+   "test": 72.17,
+   "test_ci95": [
+    71.27,
+    73.05
+   ],
+   "val": 72.54,
+   "weight_bits": {
+    "conv1": 4,
+    "conv2": 4,
+    "conv3": 4,
+    "conv4": 4,
+    "dense_conv5": 8
+   },
+   "vs_hailo_o0": {
+    "diff_pp": 22.04,
+    "ci95": [
+     21.06,
+     22.99
+    ],
+    "mcnemar_p": 0.0
+   },
+   "vs_kernel_balance": {
+    "diff_pp": -5.43,
+    "ci95": [
+     -6.21,
+     -4.57
+    ],
+    "mcnemar_p": 1.54e-37
+   }
+  },
+  "hailo_o2": {
+   "data": "quantization-aware fine-tuning, 1,024 images",
+   "test": 79.76,
+   "test_ci95": [
+    78.96,
+    80.52
+   ],
+   "val": 79.7,
+   "weight_bits": {
+    "conv1": 4,
+    "conv2": 4,
+    "conv3": 4,
+    "conv4": 4,
+    "dense_conv5": 8
+   },
+   "vs_hailo_o0": {
+    "diff_pp": 29.63,
+    "ci95": [
+     28.56,
+     30.69
+    ],
+    "mcnemar_p": 0.0
+   },
+   "vs_kernel_balance": {
+    "diff_pp": 2.16,
+    "ci95": [
+     1.54,
+     2.82
+    ],
+    "mcnemar_p": 1.08e-10
+   }
+  },
+  "hailo_o3": {
+   "data": "AdaRound, 1,024 images",
+   "test": 80.5,
+   "test_ci95": [
+    79.71,
+    81.31
+   ],
+   "val": 80.58,
+   "weight_bits": {
+    "conv1": 4,
+    "conv2": 4,
+    "conv3": 4,
+    "conv4": 4,
+    "dense_conv5": 8
+   },
+   "vs_hailo_o0": {
+    "diff_pp": 30.37,
+    "ci95": [
+     29.3,
+     31.42
+    ],
+    "mcnemar_p": 0.0
+   },
+   "vs_kernel_balance": {
+    "diff_pp": 2.9,
+    "ci95": [
+     2.3,
+     3.53
+    ],
+    "mcnemar_p": 1.6e-19
+   }
+  }
+ }
+}

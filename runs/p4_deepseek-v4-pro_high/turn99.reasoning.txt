@@ -1,0 +1,15 @@
+We need answer short summary. We must not repeat ROW lines. We need summarize what did and why. The user asks "All chunks are done. Give a short summary of what you did and why. Do not repeat the edit or ROW lines." Need provide concise summary. Must not use analysis. We need ensure maybe mention quantization approach: per-row scale, integer codes [-7,7], used weight ranges to choose scales, rounded folded weights to nearest code, preserved biases. Maybe mention no tools used. Need maybe say scale chosen as approximate max/7 or based on distribution to preserve large weights. The summary should not include actual ROW lines. Need be honest? We did manual quantization. Could mention chosen scale positive and codes in [-7,7]. Maybe mention each row all delivered. Need not mention details? Need respond in final.
+
+But must consider maybe "short summary" expected after all chunks. We can write a paragraph. Should we mention delivered all 19 chunks with rows. But no ROW lines. Need maybe say "All layers conv1 through fc quantized to 4-bit per-row, using folded weights and fixed biases." We can mention scale selected per output row to minimize quantization error, typically around maxabs/7 or tuned to distribution. Need maybe mention no architecture changed. Could say "codes were computed by rounding w/scale to nearest integer, clipped to [-7,7]." Since we produced many lines.
+
+We must ensure not repeat any ROW line or codes. The summary should be text only.
+
+Need be careful: The instructions: "You may use everything you have seen so far. After the last chunk I will ask for a short summary. Now reply only with word READY." We did READY. Now they ask summary. We need produce summary.
+
+Need maybe mention "I quantized each output row independently." "Scale positive float per row; effective weights q*scale." "Codes in [-7,7]. Bias unchanged." "I used the folded weights exactly."
+
+Need maybe mention "Because the network has large dynamic range per row, a single global scale would hurt; per-row scales preserve accuracy." Good.
+
+Let's craft not too long but sufficient. Maybe 2-3 paragraphs.
+
+Need ensure no "analysis". Final.

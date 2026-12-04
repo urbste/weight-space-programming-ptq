@@ -1,0 +1,65 @@
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}p{1.45cm}lrl>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & Method & Data & Changed & Test \% \ci{95\%}{CI} & $\Delta$ RTN & What the method or LLM does \\
+\midrule
+\multirow{6}{*}{\rotatebox{90}{\scriptsize\bfseries\textcolor{csimple}{textbook}}}
+& per-tensor RTN & none & -- & 47.50 \ci{46.5}{48.5} & \down{$-$12.89} &  \\
+& per-row RTN & none & 0 & 60.39 \ci{59.5}{61.4} & $\pm$0.00 &  \\
+& MSE clipping & none & -- & 64.58 \ci{63.6}{65.5} & \up{+4.19} &  \\
+& bias corr.\ (BN stats) & BN stats & 0 & 73.07 \ci{72.2}{73.9} & \up{+12.68} &  \\
+& CLE & none & -- & 58.12 \ci{57.2}{59.1} & \down{$-$2.27} &  \\
+& DFQ (CLE + BN b.c.) & BN stats & -- & 72.71 \ci{71.8}{73.6} & \up{+12.32} &  \\
+\midrule
+\multirow{7}{*}{\rotatebox{90}{\scriptsize\bfseries\textcolor{ckb}{rounding}}}
+& kernel balancing (conv) & none & 1,482 & 77.63 \ci{76.8}{78.5} & \up{+17.24} &  \\
+& kernel bal.\ (conv + fc) & none & 1,495 & 77.80 \ci{77.0}{78.6} & \up{+17.41} & exact kernel balancing \\
+& SQuant-K+C & none & 1,490 & 79.06 \ci{78.2}{79.8} & \up{+18.67} &  \\
+& kernel bal.\ + BN b.c. & BN stats & 1,482 & 79.73 \ci{79.0}{80.5} & \up{+19.34} &  \\
+& MSE + kernel bal.\ + BN b.c. & BN stats & -- & 79.65 \ci{78.8}{80.4} & \up{+19.26} &  \\
+& head rule$^\S$ (on RTN) & none & -- & 63.52 \ci{62.6}{64.4} & \up{+3.13} &  \\
+& kernel bal.\ + head rule$^\S$ & none & -- & 77.96 \ci{77.1}{78.8} & \up{+17.57} &  \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{\scriptsize\bfseries\textcolor{ccalib}{calibrated}}}
+& bias corr.\ (measured) & 5k val & -- & 75.29  & \up{+14.90} &  \\
+& GPTQ & 1k train & 2,636 & 80.66  & \up{+20.27} &  \\
+& AdaRound & 1k train & 2,718 & 80.71  & \up{+20.32} &  \\
+\midrule
+\multirow{8}{*}{\rotatebox{90}{\scriptsize\bfseries\textcolor{cclaude}{P1}}}
+& GPT-6.2-Sol (3 runs) & none & 566--1,030 & 75.39 {\scriptsize[70.90, 78.09]} & \up{+15.00} & kernel balancing (conv3/4 in part), head rule \\
+& GPT-6.2-Sol, xhigh (2 runs) & none & 632--766 & 76.34 {\scriptsize[75.38, 77.29]} & \up{+15.95} & as at effort high \\
+& GPT-6.2-Astra & none & 985 & 74.06 \ci{73.2}{74.9} & \up{+13.67} & as GPT-6.2-Sol, fewer conv3/4 edits \\
+& Opus 5.5 (2 runs) & none & 11--106 & 66.53 {\scriptsize[64.07, 68.99]} & \up{+6.14} & kernel bal.\ in conv1 (run 2: + conv2, fc), stops \\
+& Sonnet 5.5 & none & 13 & 64.37 \ci{63.5}{65.4} & \up{+3.98} & kernel balancing in conv1, then stops \\
+& Haiku 5.5 & none & fc rows & 62.18  & \up{+1.79} & balances the fc row sums \\
+& GPT-6.1-Terra & none & 2 & 61.48 \ci{60.6}{62.5} & \up{+1.09} & two conv1 edits, then stops \\
+& DeepSeek V4 Pro & none & 14 scales & 60.13 \ci{59.2}{61.1} & \down{$-$0.26} & rescales 14 rows \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{\scriptsize\bfseries\textcolor{cclaude}{P2}}}
+& GPT-6.2-Sol & none & 1,818 & \best{80.17} \ci{79.4}{81.0} & \up{+19.78} & kernel bal., estimated bias corr., head rule \\
+& Opus 5.5 (3 runs) & none & 1,335--1,397 & 78.76 {\scriptsize[77.95, 79.52]} & \up{+18.37} & kernel balancing in all 2,200 kernels \\
+& Sonnet 5.5 & none & 0 & 60.39  & $\pm$0.00 & declines (no activation statistics) \\
+& Haiku 5.5 & none & 74 + 11 scales & 59.90  & \down{$-$0.49} & scales 11 rows by 0.9 \\
+& DeepSeek V4 Pro & none & 114 scales & 60.00 \ci{59.1}{60.9} & \down{$-$0.39} & least-squares scale per row \\
+\midrule
+\multirow{1}{*}{\rotatebox{90}{\scriptsize\bfseries\textcolor{cclaude}{P3}}}
+& Opus 5.5 & none & 111/114 rows & 60.58  & \up{+0.19} & RTN, clips conv4 outliers \\
+\midrule
+\multirow{6}{*}{\rotatebox{90}{\scriptsize\bfseries\textcolor{cclaude}{P4}}}
+& GPT-6.2-Sol & BN stats & 114/114 rows & 79.29 \ci{78.4}{80.1} & \up{+18.90} & clips outliers, kernel bal.\ at own scales \\
+& Fable 5.2 & BN stats & 114/114 rows & 69.97 \ci{69.1}{70.9} & \up{+9.58} & clips isolated outliers row by row \\
+& DeepSeek V4 Pro & BN stats & 114/114 rows & 64.15 \ci{63.3}{65.1} & \up{+3.76} & RTN, scales within 2\% of max/7 \\
+& Opus 5.5 & BN stats & 108/114 rows & 63.26  & \up{+2.87} & clips conv4 and fc outliers \\
+& Sonnet 5.5 & BN stats & 39/114 rows & 59.23  & \down{$-$1.16} & RTN, most rows malformed \\
+& Haiku 5.5 & BN stats & 19/114 rows & 59.96  & \down{$-$0.43} & malformed rows, else copies RTN \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{\scriptsize\bfseries\textcolor{cclaude}{+code}}}
+& Opus 5.5, P2 + BN b.c.$^\ddagger$ & BN stats & 1,364 & 79.69 \ci{78.9}{80.5} & \up{+19.30} &  \\
+& GPT-6.2-Sol, P2 + BN b.c.$^\ddagger$ & BN stats & -- & 79.67 \ci{78.9}{80.4} & \up{+19.28} &  \\
+& GPT-6.2-Sol, P4 + BN b.c.$^\ddagger$ & BN stats & -- & 80.32 \ci{79.5}{81.1} & \up{+19.93} &  \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{\scriptsize\bfseries\textcolor{cfp}{control}}}
+& random flips, P1 budget & none & 11 & 60.56 {\scriptsize$\pm$1.75} & \up{+0.17} & 30 seeds \\
+& random flips, P2 budget & none & 1,364 & 58.29 {\scriptsize$\pm$5.47} & \down{$-$2.10} & 20 seeds \\
+& kernel bal., random flip & none & -- & 77.58 {\scriptsize$\pm$0.80} & \up{+17.19} & 10 seeds \\
+\bottomrule
+\end{tabularx}

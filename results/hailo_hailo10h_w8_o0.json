@@ -1,0 +1,8 @@
+{
+ "arch": "hailo10h",
+ "tag": "w8_o0",
+ "model_script": "model_optimization_flavor(optimization_level=0, compression_level=0)",
+ "native_test": 81.42,
+ "quantized_test": 81.45,
+ "quantized_val": 81.78
+}

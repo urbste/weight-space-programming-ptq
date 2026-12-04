@@ -1,0 +1,38 @@
+{
+ "rtn": 60.39,
+ "rtn+head": 63.52,
+ "rtn+head_ci": [
+  62.63,
+  64.41
+ ],
+ "rtn+head+bc_bn": 73.0,
+ "rtn+bc_bn": 73.07,
+ "rtn_r_percentiles": [
+  0.4,
+  0.75,
+  1.23
+ ],
+ "kb": 77.63,
+ "kb+head": 77.96,
+ "kb+head_ci": [
+  77.14,
+  78.78
+ ],
+ "kb+head+bc_bn": 79.59,
+ "kb+bc_bn": 79.73,
+ "kb_r_percentiles": [
+  0.4,
+  0.75,
+  1.23
+ ],
+ "paired_kb+head-kb": {
+  "diff_pp": 0.33,
+  "ci95": [
+   -0.12,
+   0.77
+  ],
+  "only_a": 280,
+  "only_b": 247,
+  "mcnemar_p": 0.163
+ }
+}

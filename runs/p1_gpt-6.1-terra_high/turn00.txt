@@ -1,0 +1,7 @@
+I adjusted two conv1 codes to reduce the error in each kernel’s response to a spatially constant input. Both changes move a weight close to a rounding boundary; whether they improve classification accuracy cannot be determined without evaluation data.
+
+BEGIN
+Q conv1 0 0 5 -1
+Q conv1 0 2 6 0
+END
+TOOLS USED: none

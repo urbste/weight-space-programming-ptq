@@ -1,0 +1,16 @@
+{
+ "turns": 1,
+ "tool_calls": 0,
+ "tools": [],
+ "usage": {
+  "input_tokens": 146357,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 46188,
+  "reasoning_output_tokens": 45941
+ },
+ "finish_reasons": [
+  "stop"
+ ],
+ "errors": []
+}

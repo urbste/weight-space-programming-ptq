@@ -1,0 +1,15 @@
+{
+ "turns": 13,
+ "tool_calls": 0,
+ "tools": [],
+ "usage": {
+  "input_tokens": 3799650,
+  "cached_input_tokens": 3177418,
+  "cache_write_input_tokens": 622182,
+  "output_tokens": 451079,
+  "reasoning_output_tokens": 414577
+ },
+ "cost_usd": 93.52,
+ "errors": [],
+ "turns_with_num_turns_gt1_but_one_iteration": []
+}

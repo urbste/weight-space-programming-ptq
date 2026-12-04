@@ -1,0 +1,102 @@
+{
+ "p1_gpt-6.2-sol_xhigh": {
+  "layers": {
+   "conv2": {
+    "rows_edited": 13,
+    "rows": 16,
+    "corr_bn": 0.974,
+    "slope_bn": 0.96,
+    "corr_measured": 0.991,
+    "slope_measured": 1.001
+   },
+   "conv3": {
+    "rows_edited": 10,
+    "rows": 32,
+    "corr_bn": 0.723,
+    "slope_bn": 0.649,
+    "corr_measured": 0.756,
+    "slope_measured": 0.514
+   },
+   "fc": {
+    "rows_edited": 9,
+    "rows": 10,
+    "corr_bn": 0.962,
+    "slope_bn": 0.0,
+    "corr_measured": 0.955,
+    "slope_measured": 0.0
+   }
+  },
+  "acc_codes_only": 74.74,
+  "acc_llm": 77.29,
+  "acc_codes_plus_exact_bn_bc": 78.46
+ },
+ "p1_gpt-6.2-sol_xhigh_run2": {
+  "layers": {
+   "conv2": {
+    "rows_edited": 9,
+    "rows": 16,
+    "corr_bn": 0.988,
+    "slope_bn": 1.162,
+    "corr_measured": 0.985,
+    "slope_measured": 1.217
+   }
+  },
+  "acc_codes_only": 77.34,
+  "acc_llm": 75.38,
+  "acc_codes_plus_exact_bn_bc": 78.8
+ },
+ "p2_deepseek-v4-pro_high": {
+  "layers": {
+   "conv4": {
+    "rows_edited": 48,
+    "rows": 48,
+    "corr_bn": 0.093,
+    "slope_bn": 0.015,
+    "corr_measured": 0.085,
+    "slope_measured": 0.008
+   }
+  },
+  "acc_codes_only": 60.0,
+  "acc_llm": 60.0,
+  "acc_codes_plus_exact_bn_bc": 74.76
+ },
+ "p2_gpt-6.2-sol_high": {
+  "layers": {
+   "conv2": {
+    "rows_edited": 16,
+    "rows": 16,
+    "corr_bn": 0.989,
+    "slope_bn": 0.895,
+    "corr_measured": 0.997,
+    "slope_measured": 0.943
+   },
+   "conv3": {
+    "rows_edited": 32,
+    "rows": 32,
+    "corr_bn": 0.98,
+    "slope_bn": 1.216,
+    "corr_measured": 0.985,
+    "slope_measured": 0.906
+   },
+   "conv4": {
+    "rows_edited": 48,
+    "rows": 48,
+    "corr_bn": 0.937,
+    "slope_bn": 1.496,
+    "corr_measured": 0.94,
+    "slope_measured": 0.83
+   },
+   "fc": {
+    "rows_edited": 10,
+    "rows": 10,
+    "corr_bn": 0.977,
+    "slope_bn": -0.0,
+    "corr_measured": 0.982,
+    "slope_measured": -0.0
+   }
+  },
+  "acc_codes_only": 77.5,
+  "acc_llm": 80.17,
+  "acc_codes_plus_exact_bn_bc": 79.91
+ }
+}

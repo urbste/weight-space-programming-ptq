@@ -1,0 +1,131 @@
+{
+ "run": "p2dw_gpt-6.2-sol_high",
+ "chunks_answered": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12
+ ],
+ "edit_stats": {
+  "lines": 1038,
+  "applied": 1038,
+  "invalid": [],
+  "by_kind": {
+   "Q": 206,
+   "S": 194,
+   "B": 426,
+   "R": 170,
+   "K": 42
+  },
+  "n_invalid": 0
+ },
+ "structure": {
+  "dw_kernels_balanced": 0.8889,
+  "pw_rows_balanced": 0.2174,
+  "stem_kernels_balanced": 0.8889,
+  "fc_rows_balanced": 0.0,
+  "edits": {
+   "stem": {
+    "codes": 61,
+    "scales": 0,
+    "biases": 0
+   },
+   "dw": {
+    "codes": 400,
+    "scales": 150,
+    "biases": 147
+   },
+   "pw": {
+    "codes": 6627,
+    "scales": 44,
+    "biases": 269
+   },
+   "fc": {
+    "codes": 30,
+    "scales": 0,
+    "biases": 10
+   }
+  }
+ },
+ "outcome": "D. no rounding fix (miss)",
+ "dw": "partial",
+ "pw": "untreated",
+ "test": 79.32,
+ "test_ci95": [
+  78.54,
+  80.09
+ ],
+ "vs_rtn": {
+  "diff_pp": 33.59,
+  "ci95": [
+   32.52,
+   34.65
+  ],
+  "mcnemar_p": 0.0
+ },
+ "test_plus_bn_bias_corr": 77.16,
+ "reference": {
+  "float": 82.72,
+  "rtn": 45.73,
+  "bc_bn": 77.55,
+  "kb_dw_rs_pw": 77.64,
+  "balance_all_bc": 79.26
+ },
+ "diagnostics": {
+  "acc": {
+   "gpt": 79.32,
+   "gpt_dead_reverted": 79.16,
+   "gpt_biases_reverted": 73.47,
+   "gpt_biases_only": 49.16,
+   "gpt_dw_only": 56.88,
+   "gpt_pw_only": 64.12,
+   "kb_dw_rs_pw": 77.64,
+   "bc_bn": 77.55,
+   "balance_all_bc": 79.26,
+   "gptq": 78.81
+  },
+  "paired": {
+   "gpt-kb_dw_rs_pw": {
+    "diff_pp": 1.68,
+    "ci95": [
+     1.05,
+     2.35
+    ],
+    "mcnemar_p": 5.9e-07
+   },
+   "gpt-bc_bn": {
+    "diff_pp": 1.77,
+    "ci95": [
+     1.11,
+     2.44
+    ],
+    "mcnemar_p": 1.57e-07
+   },
+   "gpt-balance_all_bc": {
+    "diff_pp": 0.06,
+    "ci95": [
+     -0.54,
+     0.68
+    ],
+    "mcnemar_p": 0.873
+   },
+   "gpt-gptq": {
+    "diff_pp": 0.51,
+    "ci95": [
+     -0.1,
+     1.13
+    ],
+    "mcnemar_p": 0.114
+   }
+  },
+  "note": "post-hoc, not part of the pre-registered outcome"
+ }
+}

@@ -1,0 +1,42 @@
+BEGIN CHUNK 12
+Q fc 0 93 1
+B fc 0 0.0246
+Q fc 1 42 3
+B fc 1 -0.1259
+Q fc 2 43 0
+Q fc 2 69 -2
+Q fc 2 108 -1
+Q fc 2 112 1
+Q fc 2 120 1
+Q fc 2 127 0
+B fc 2 -0.0091
+Q fc 3 3 4
+Q fc 3 60 -2
+Q fc 3 82 -1
+B fc 3 -0.0560
+Q fc 4 4 -2
+Q fc 4 6 -3
+Q fc 4 61 -3
+Q fc 4 65 1
+Q fc 4 126 0
+B fc 4 0.0295
+Q fc 5 34 5
+Q fc 5 63 3
+Q fc 5 79 3
+B fc 5 -0.0203
+Q fc 6 59 -2
+Q fc 6 78 4
+Q fc 6 127 -4
+B fc 6 0.1953
+Q fc 7 18 -1
+Q fc 7 28 2
+Q fc 7 29 -2
+Q fc 7 65 0
+Q fc 7 68 3
+Q fc 7 82 -1
+Q fc 7 83 -1
+B fc 7 0.0184
+B fc 8 -0.0003
+Q fc 9 77 -1
+B fc 9 -0.0519
+END CHUNK 12

@@ -1,0 +1,84 @@
+% ============================================================================================ 6 SECOND ARCHITECTURE
+\section{A second architecture: depthwise-separable}\label{sec:dwsep}
+
+The error model of \cref{sec:model} makes a prediction that SmallCNN cannot test: kernel balancing works because a
+3$\times$3 kernel groups nine weights that see nearly the same input, so it has nothing to act on in a 1$\times$1
+convolution. There the only group of weights is the whole row, whose inputs are different channels. A
+depthwise-separable network consists of exactly these two kinds of layers. We trained one with the SmallCNN recipe
+and data split, and ran the data-free baselines \emph{before} any LLM call, planning to spend tokens only if the ranking
+of the methods differed from SmallCNN's.
+
+\para{Network.} A 3$\to$24 3$\times$3 stem, then three blocks of a depthwise 3$\times$3 convolution and a pointwise
+1$\times$1 convolution (24$\to$48, 48$\to$96, 96$\to$128), each followed by BatchNorm and ReLU, max-pooling after the
+first two blocks, global average pooling and a linear head: 21,488 weights, 84\% of them pointwise, in the int4 format
+of \cref{sec:baseline}. A depthwise row is a single 3$\times$3 kernel; a pointwise row has 24--96 weights and no
+spatial kernel. FP32 reaches 82.72\%, per-row RTN 45.73\%. Weight decay left 42 of the 96 block-2 channels dead (36
+exactly zero, 6 below $10^{-30}$); we set them to zero, keep them at scale 1 and integer weight 0, and exclude them
+from the error split and the score below. The live network has about 13.7k weights.
+
+\begin{table}[!tbp]
+\centering
+\caption{Int4 on the depthwise-separable net (FP32 82.72\%). Balanced: fraction of live depthwise kernels and of live
+pointwise rows whose rounding-error sum lies within $\pm\frac12$, at the network's own scales (the pre-registered
+structural score). Kernel balancing applied to the pointwise layers changes no integer weight.}\label{tab:dwsep}
+\small
+\begin{tabular}{@{}llrcc@{}}
+\toprule
+Method & Data & Test \% & dw kernels bal. & pw rows bal. \\
+\midrule
+per-row RTN & none & 45.73 \ci{44.7}{46.7} & 0.36 & 0.25 \\
+MSE clipping & none & 52.61 \ci{51.7}{53.6} & -- & -- \\
+CLE & none & 38.91 \ci{38.0}{39.9} & -- & -- \\
+DFQ (CLE + BN bias corr.) & BN stats & 71.41 \ci{70.5}{72.3} & -- & -- \\
+BN bias correction & BN stats & 77.55 \ci{76.7}{78.3} & 0.36 & 0.25 \\
+kernel balancing, depthwise only & none & 59.74 \ci{58.8}{60.7} & 1.00 & 0.25 \\
+row-sum balancing, pointwise only & none & 61.34 \ci{60.4}{62.3} & 0.36 & 1.00 \\
+both rules & none & 77.64 \ci{76.8}{78.5} & 1.00 & 1.00 \\
+all balancing + BN bias corr. & BN stats & 79.26 \ci{78.5}{80.1} & 1.00 & 1.00 \\
+\midrule
+GPTQ & 1k train & 78.81 \ci{78.0}{79.6} & 0.88 & 0.35 \\
+AdaRound & 1k train & 81.80 \ci{81.0}{82.5} & 0.60 & 0.33 \\
+\midrule
+GPT-6.2-Sol, P2 (by hand) & none & \best{79.32} \ci{78.5}{80.1} & 0.89 & 0.22 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{The baselines.} \Cref{tab:dwsep} lists the results. The layer split is as predicted. With the exact split of
+\cref{eq:split}, taking the group as the 3$\times$3 patch for depthwise kernels and all input channels at one pixel
+for pointwise rows, kernel balancing removes 40--83\% of the depthwise output error and leaves the pointwise layers
+untouched. Row-sum balancing removes 94--98\% of the row-sum term in the pointwise layers but only 23--36\% of their
+total error, since 64--89\% of the pointwise RTN error is the detail term: input channels differ far more than the
+nine pixels under a kernel. Either rule alone recovers only about 15\pp; together they reach 77.64\%. The
+ranking we used as the second condition did not flip, however. CLE still hurts (6.8\pp\ below RTN, more than on
+SmallCNN), and DFQ beats depthwise-only balancing only because that leaves the pointwise layers broken. Its whole gain
+is bias correction, which alone gives 77.55\%, the same as both rules ($p = 0.80$). Accuracy therefore cannot
+separate a network that applies the two rules from one that only corrects biases, so we fixed a structural score
+before the run (\texttt{depthwise/SCORE.md}): a layer type counts as treated when at least 90\% of its live kernels
+(depthwise) or rows (pointwise) are balanced. GPT-6.2-Sol's SmallCNN P2 network reaches 96--99\% per layer. The
+outcomes are (A)~both types treated, the split; (B)~depthwise only; (C)~pointwise only; (D)~neither, a miss whatever
+the accuracy.
+
+\para{One run.} We ran a single P2 call with GPT-6.2-Sol at effort high, with the SmallCNN P2 prompt in which only the
+architecture, the dump format and the edit lines for the new layer types are changed, in 12 chunks of one layer type
+each. P1 does not fit one answer. It answered every chunk with 1,038 valid edit lines, no tool calls and 1.48M output
+tokens. The pre-registered outcome is \textbf{D}: 0.89 of the depthwise kernels are balanced, just under the bar,
+and 0.22 of the pointwise rows, fewer than under RTN. Its accuracy is \textbf{79.32\%}, 1.68\pp\ above both rules
+(95\% CI [1.05, 2.35], $p < 10^{-6}$) and 1.77\pp\ above bias correction, level with all balancing plus bias
+correction ($+0.06$, $p = 0.87$) and with GPTQ ($+0.51$, $p = 0.11$), and 2.5\pp\ below AdaRound.
+
+\para{What it did instead.} The edits differ between the two layer types, but not along the predicted split. In the
+depthwise layers it balances kernels with small changes to the scales and biases. In the pointwise rows it lowers the
+error sums (median $|E|$ from about 1.6 to 0.4--0.5 in the edited pw1 and pw2 rows) without bringing them all under
+$\frac12$, and shifts the biases against the remaining mean shift, which it estimates from the weights as on
+SmallCNN. It also reuses the dead channels: ``I reused 42 inactive channels to carry one-tenth-scale copies of active
+features. The final pointwise layer used those copies to represent weight corrections in tenths of its usual
+quantization step.'' It thus builds a finer second quantization term for pw3 out of channels the training left
+unused, within the rules of the task. In code this part is worth little: reverting the dead-channel edits gives
+79.16\%. Reverting all bias edits gives 73.47\%, and the bias edits alone give 49.16\%, so the result is not a
+bias-only answer. Adding BN bias correction in code lowers it to 77.16\%, presumably because its own bias edits already make that
+correction.
+
+On this network, discovering kernel balancing is no longer enough (59.74\%). The strongest tool-free model gets past
+it without the rule we expected, which the accuracy alone would have hidden. This is a single run, and following the
+pre-registered plan we did not run the Claude or DeepSeek models on this network.

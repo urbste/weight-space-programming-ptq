@@ -1,0 +1,64 @@
+\subsection{Hand-made networks vs.\ PTQ baselines}\label{sec:main}
+
+\Cref{tab:main} and \cref{fig:results} place the hand-made int4 networks among the baselines of
+\cref{sec:baselines}. Four results stand out.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[c]{0.6\textwidth}
+\includegraphics[width=\linewidth]{figs/results.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.37\textwidth}
+\caption{\textbf{Int4 test accuracy of hand-made networks and PTQ baselines.} Bars start at 44\%; whiskers are
+95\% bootstrap intervals (random flips: $\pm$1 std over 20 seeds). Without tools or data, GPT-6.2-Sol repairs the
+network to 80.2\% one layer per answer (P2) and to 79.3\% from the float weights alone (P4), within 0.5--1.4\pp\ of
+AdaRound and GPTQ, which use 1,024 calibration images, and far above every textbook data-free recipe and random
+flips with the same edit budget.}\label{fig:results}
+\end{minipage}
+\end{figure}
+
+\para{The LLMs beat every textbook data-free recipe.} Per-row RTN loses 21\pp, and per-tensor RTN loses 34\pp. MSE
+clipping, the default of most toolchains, recovers 4.2\pp\ (64.58\%). Bias correction from BatchNorm statistics
+recovers 12.7\pp\ (73.07\%), and DFQ, which adds cross-layer equalization, 72.71\%; equalization alone lowers accuracy
+to 58.12\%, because with one scale per row RTN already adapts to each channel's range. GPT-6.2-Sol in P2 reaches
+80.17\%, 7.1\pp\ above the best of these recipes (paired difference to DFQ $+7.46$\pp, 95\% CI $[6.65, 8.28]$,
+McNemar $p < 10^{-77}$); from the float weights alone (P4) it reaches 79.29\% ($+6.58$\pp\ to DFQ). In a single
+answer (P1) it reaches 78.09\%, and Opus 5.5 in P2 77.95\% ($+5.24$\pp\ to DFQ, $[4.38, 6.08]$; three runs 77.95--79.52\%). Fable 5.2, which writes the whole network from float weights in P4, beats MSE clipping by 5.4\pp\
+($[4.5, 6.2]$).
+
+\para{The LLMs match or beat the rule computed exactly.} GPT-6.2-Sol's P2 network is 2.54\pp\ above exact kernel
+balancing ($[1.95, 3.08]$) and 1.11\pp\ above SQuant-K+C, because it adds a bias correction and its own choice among
+equivalent flips. Its P1 network and exact kernel balancing differ by $+0.46$\pp\ ($[-0.15, 1.06]$, $p = 0.14$), Opus 5.5 and exact kernel balancing by $+0.32$\pp\ ($[-0.11, 0.75]$, $p = 0.17$),
+although 4\% of Opus 5.5's edits differ and GPT-6.2-Sol balances only part of the conv3 and conv4 kernels. SQuant-K+C, which adds a channel-wise
+step that no LLM proposed, is 1.1\pp\ higher.
+
+\para{Which weights the LLM changes matters, not how many.} Re-rounding random near-tie weights, as many per layer as
+Opus 5.5 changed, gives $58.29 \pm 5.47$\% (20 seeds, best 65.96\%), on average \emph{below} RTN: a careless
+perturbation of 1,364 weights is harmful. With the P1 budget of 11 conv1 weights it gives $60.56 \pm 1.75$\% (30
+seeds, best 63.40\%), while Opus 5.5 and Sonnet 5.5 reach 64.07\% and 64.37\% with their 11 and 13 edits, above all
+30 seeds. Kernel balancing that flips a random same-sign weight instead of the cheapest one gives $77.58 \pm 0.80$\%
+(10 seeds). The gain therefore comes from the constraint on the kernel sum, which the LLM identified and enforced; the
+cost-based choice among the candidate weights adds little, which explains why the 4\% of edits in which Opus 5.5
+deviates do not matter.
+
+\para{LLM edits and classical corrections are complementary.} Kernel balancing leaves the mean shift that remains
+after $|E| \le \frac12$ and does not use the BN statistics. Adding the bias correction from BN statistics in code to
+Opus 5.5's P2 network gives 79.69\% ($[78.92, 80.49]$) and to GPT-6.2-Sol's P2 network 79.67\%, the same as kernel balancing
+plus the same correction (79.73\%) and about 1\pp\ below AdaRound, without a single image. For GPT-6.2-Sol's P4
+network the correction gives 80.32\%, 0.4\pp\ below AdaRound and 0.59\pp\ above kernel balancing with the same
+correction ($[0.10, 1.12]$). A natural division of labor is thus that the LLM finds and applies
+a weight-space rule and standard tooling adds the statistics-based steps.
+
+\begin{table}[!tbp]
+\centering
+\caption{Int4 test accuracy of all methods on \net\ (FP32: 81.42\%): baselines in code, then every LLM run by
+protocol. In P1/P2 the LLM gets the float and RTN networks and is told that accuracy drops from 82.1\% to 60.4\%; in
+P3/P4 it gets only the float weights (P4: with BN statistics) and writes the whole network. Changed: integer weights
+that differ from per-row RTN (``--'' where scales change, so every weight may move), or valid rows in P3/P4 (invalid
+rows fall back to RTN). Brackets: 95\% bootstrap CI. Repeated runs: mean [min, max] (all runs in \cref{app:repeats});
+controls: mean $\pm$ std over seeds. ``BN stats'': uses the BatchNorm parameters stored in the checkpoint. Bold: best
+LLM network. $^\S$The head rule of GPT-6.2-Sol and GPT-6.2-Astra computed exactly in code (\cref{sec:head}).
+$^\ddagger$The LLM network with the bias correction from BN statistics added in code.}\label{tab:main}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\input{tables/main.tex}
+\end{table}

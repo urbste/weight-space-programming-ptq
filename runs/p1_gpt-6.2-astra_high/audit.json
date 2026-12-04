@@ -1,0 +1,22 @@
+{
+ "turns": 1,
+ "tool_calls": 0,
+ "tools": [],
+ "item_types": {
+  "error": 1,
+  "agent_message": 1
+ },
+ "errors": [
+  {
+   "turn": "turn00",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  }
+ ],
+ "usage": {
+  "input_tokens": 156748,
+  "cached_input_tokens": 3584,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 32369,
+  "reasoning_output_tokens": 23494
+ }
+}

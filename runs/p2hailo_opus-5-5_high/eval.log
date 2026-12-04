@@ -1,0 +1,143 @@
+[warning] Cannot use graphviz, so no visualizations will be created
+[info] Hailo HW architecture: hailo10h
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796353560.558327     412 service.cc:152] XLA service 0x500d4ab0 initialized for platform Host (this does not guarantee that XLA will be used). Devices:
+I0000 00:00:1796353560.558683     412 service.cc:160]   StreamExecutor device (0): Host, Default Version
+I0000 00:00:1796353560.804524     412 device_compiler.h:188] Compiled cluster using XLA!  This line is logged at most once for the lifetime of the process.
+{
+ "run": "p2hailo_opus-5-5_high",
+ "chunks_answered": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "edit_stats": {
+  "lines": 1509,
+  "applied": 1509,
+  "invalid": [],
+  "by_kind": {
+   "Q": 1509
+  },
+  "n_invalid": 0
+ },
+ "changed": {
+  "codes": {
+   "conv1": 17,
+   "conv2": 83,
+   "conv3": 355,
+   "conv4": 1041,
+   "dense_conv5": 13
+  },
+  "biases": {
+   "conv1": 0,
+   "conv2": 0,
+   "conv3": 0,
+   "conv4": 0,
+   "dense_conv5": 0
+  }
+ },
+ "structure": {
+  "conv1": 0.875,
+  "conv2": 0.9062,
+  "conv3": 0.8906,
+  "conv4": 0.9694,
+  "all_conv": 0.9464
+ },
+ "outcome": "A. repaired with the rule",
+ "test": 77.23,
+ "test_ci95": [
+  76.36,
+  77.98
+ ],
+ "val": 77.82,
+ "test_bit_exact": 77.34,
+ "vs": {
+  "hailo_o0": {
+   "diff_pp": 27.1,
+   "ci95": [
+    25.97,
+    28.24
+   ],
+   "mcnemar_p": 0.0
+  },
+  "kernel_balance": {
+   "diff_pp": -0.37,
+   "ci95": [
+    -0.96,
+    0.26
+   ],
+   "mcnemar_p": 0.246
+  },
+  "kernel_balance_bias_corr": {
+   "diff_pp": -2.04,
+   "ci95": [
+    -2.59,
+    -1.45
+   ],
+   "mcnemar_p": 8.72e-12
+  },
+  "hailo_o1": {
+   "diff_pp": 5.06,
+   "ci95": [
+    4.24,
+    5.89
+   ],
+   "mcnemar_p": 5.16e-33
+  },
+  "hailo_o2": {
+   "diff_pp": -2.53,
+   "ci95": [
+    -3.16,
+    -1.87
+   ],
+   "mcnemar_p": 1.29e-14
+  },
+  "hailo_o3": {
+   "diff_pp": -3.27,
+   "ci95": [
+    -3.91,
+    -2.62
+   ],
+   "mcnemar_p": 2.13e-22
+  }
+ },
+ "post_hoc": {
+  "codes_only": 77.23,
+  "biases_only": 50.13,
+  "plus_bias_corr_har_stats": 78.61,
+  "kernel_balance_of_its_codes": 77.32,
+  "revert_conv1": 74.59,
+  "revert_conv2": 71.36,
+  "revert_conv3": 65.85,
+  "revert_conv4": 77.83,
+  "revert_dense_conv5": 77.32,
+  "median_abs_kernel_error_sum": {
+   "conv1": 0.245,
+   "conv2": 0.258,
+   "conv3": 0.262,
+   "conv4": 0.254
+  },
+  "mean_abs_weight_error": {
+   "conv1": 0.2591,
+   "conv2": 0.2565,
+   "conv3": 0.2685,
+   "conv4": 0.2673
+  },
+  "max_code_shift": {
+   "conv1": 1,
+   "conv2": 1,
+   "conv3": 1,
+   "conv4": 2,
+   "dense_conv5": 1
+  }
+ }
+}
+[info] Saved HAR to: /mnt/c/Users/rayen/Desktop/weight-space-programming-ptq/runs/p2hailo_opus-5-5_high/edited.har

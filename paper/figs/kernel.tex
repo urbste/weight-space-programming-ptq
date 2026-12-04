@@ -1,0 +1,70 @@
+% Kernel balancing on one 3x3 kernel. \input from main.tex.
+% Cells are coloured by the rounding error e = q - u (blue: negative, red: positive).
+\begin{tikzpicture}[font=\sffamily\footnotesize,
+  cellv/.style={font=\sffamily\fontsize{7}{8}\selectfont},
+  celle/.style={font=\sffamily\fontsize{5.3}{6}\selectfont, text=black!65},
+  ttl/.style={font=\sffamily\scriptsize\bfseries, text=black!75, anchor=south},
+  foot/.style={font=\sffamily\fontsize{6.3}{7.5}\selectfont, align=center, anchor=north, text=black!80},
+  >={Stealth[length=2mm]}]
+\def\cs{0.62}
+% \kern{x}{y}{values}{errors}{highlight index (0-8, or -1)}{colour scale}
+\newcommand{\kgrid}[5]{%
+  \foreach \v/\e [count=\i from 0] in {#3} {
+    \pgfmathtruncatemacro{\r}{\i/3}\pgfmathtruncatemacro{\c}{mod(\i,3)}
+    \pgfmathsetmacro{\mag}{min(100,abs(\e)*150)}
+    \ifdim \e pt<0pt \def\hue{cneg}\else\def\hue{cpos}\fi
+    \fill[\hue!\mag!white] (#1+\c*\cs,#2-\r*\cs) rectangle ++(\cs,-\cs);
+    \ifx\relax#5\relax
+      \node[cellv] at (#1+\c*\cs+\cs/2,#2-\r*\cs-\cs/2) {\v};
+    \else
+      \node[cellv] at (#1+\c*\cs+\cs/2,#2-\r*\cs-\cs/2+0.08) {\v};
+      \node[celle] at (#1+\c*\cs+\cs/2,#2-\r*\cs-\cs/2-0.16) {\e};
+    \fi
+  }
+  \foreach \k in {1,2} {
+    \draw[white, line width=0.8pt] (#1+\k*\cs,#2) -- ++(0,-3*\cs);
+    \draw[white, line width=0.8pt] (#1,#2-\k*\cs) -- ++(3*\cs,0);
+  }
+  \draw[black!35, line width=0.4pt] (#1,#2) rectangle ++(3*\cs,-3*\cs);
+  \ifnum#4>-1
+    \pgfmathtruncatemacro{\r}{#4/3}\pgfmathtruncatemacro{\c}{mod(#4,3)}
+    \draw[ckb, line width=1.4pt] (#1+\c*\cs,#2-\r*\cs) rectangle ++(\cs,-\cs);
+  \fi
+}
+% ------------------------------------------------------------ (a) two error patterns on a constant patch
+\node[anchor=west, font=\sffamily\scriptsize\bfseries] at (-0.1,0.75) {(a) Two error patterns on a flat patch $x_k = x$};
+\kgrid{0}{0}{+.4/0.4,-.4/-0.4,0/0,+.3/0.3,-.3/-0.3,0/0,0/0,0/0,0/0}{-1}{}
+\node[ttl] at (0.93,0.02) {kernel A};
+\node[foot] at (0.93,-1.95) {$\|e\|^2=0.50$\\ $E=\sum_k e_k=0$\\ $\Delta y=0$};
+\kgrid{2.6}{0}{+.1/0.1,+.1/0.1,+.1/0.1,+.1/0.1,+.1/0.1,+.1/0.1,+.1/0.1,+.1/0.1,+.1/0.1}{-1}{}
+\node[ttl] at (3.53,0.02) {kernel B};
+\node[foot] at (3.53,-1.95) {$\|e\|^2=0.09$\\ $E=0.9$\\ $\Delta y = 0.9\,s\,x$};
+% ------------------------------------------------------------ (b) balancing one kernel
+\begin{scope}[xshift=5.95cm]
+\node[anchor=west, font=\sffamily\scriptsize\bfseries] at (-0.1,0.75) {(b) Kernel balancing on one kernel};
+\fill[black!4] (0,0) rectangle ++(3*\cs,-3*\cs);
+\foreach \k in {1,2} {\draw[white, line width=0.8pt] (\k*\cs,0) -- ++(0,-3*\cs); \draw[white, line width=0.8pt] (0,-\k*\cs) -- ++(3*\cs,0);}
+\draw[black!35, line width=0.4pt] (0,0) rectangle ++(3*\cs,-3*\cs);
+\foreach \v [count=\i from 0] in {2.58,-0.62,1.55,0.57,3.40,-1.62,-2.44,0.61,1.62} {
+  \pgfmathtruncatemacro{\r}{\i/3}\pgfmathtruncatemacro{\c}{mod(\i,3)}
+  \node[cellv] at (\c*\cs+\cs/2,-\r*\cs-\cs/2) {\v};
+}
+\node[ttl] at (0.93,0.02) {float $u = w/s$};
+\draw[->, black!55, line width=0.8pt] (2.0,-0.93) -- node[above, font=\sffamily\fontsize{5.5}{6}\selectfont, text=black!60] {RTN} (2.55,-0.93);
+\kgrid{2.65}{0}{3/0.42,-1/-0.38,2/0.45,1/0.43,3/-0.40,-2/-0.38,-2/0.44,1/0.39,2/0.38}{-1}{e}
+\node[ttl] at (3.58,0.02) {RTN $q$ (error $e$)};
+\node[foot] at (3.58,-1.95) {$\|e\|^2=1.50$\\ $E=\mathbf{+1.35}$};
+\draw[->, ckb, line width=0.8pt] (4.65,-0.93) -- node[above, font=\sffamily\fontsize{5.5}{6}\selectfont, text=ckb] {flip} (5.2,-0.93);
+\kgrid{5.3}{0}{3/0.42,-1/-0.38,1/-0.55,1/0.43,3/-0.40,-2/-0.38,-2/0.44,1/0.39,2/0.38}{2}{e}
+\node[ttl] at (6.23,0.02) {balanced};
+\node[foot] at (6.23,-1.95) {$\|e\|^2=1.60$ \;(+0.10)\\ $E=\mathbf{+0.35}$\\ \textcolor{ckb}{1.55 rounded $2\to1$}};
+\end{scope}
+% ------------------------------------------------------------ colour bar
+\begin{scope}[xshift=13.75cm, yshift=-0.1cm]
+\shade[bottom color=cneg, top color=cpos, middle color=white] (0,0) rectangle (0.14,-1.6);
+\draw[black!35, line width=0.3pt] (0,0) rectangle (0.14,-1.6);
+\node[font=\sffamily\fontsize{5.3}{6}\selectfont, anchor=west] at (0.17,0) {$e=+\frac12$};
+\node[font=\sffamily\fontsize{5.3}{6}\selectfont, anchor=west] at (0.17,-0.8) {$0$};
+\node[font=\sffamily\fontsize{5.3}{6}\selectfont, anchor=west] at (0.17,-1.6) {$-\frac12$};
+\end{scope}
+\end{tikzpicture}

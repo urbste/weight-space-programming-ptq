@@ -1,0 +1,193 @@
+[warning] Cannot use graphviz, so no visualizations will be created
+[info] Hailo HW architecture: hailo10h
+[info] To achieve optimal performance, set the compiler_optimization_level to "max" by adding performance_param(compiler_optimization_level=max) to the model script. Note that this may increase compilation time.
+[info] Loading network parameters
+[info] Starting Hailo allocation and compilation flow
+[info] smallcnn Successful Pre Builder (duration: 0s)
+[?25l	[?25h
+[info] Building optimization options for network layers...
+								[info] Successfully built optimization options - 0s 185ms
+[info] smallcnn Successful Pre Partition (duration: 0s)
+[info] Trying to compile the network in a single context
+[info] Using Single-context flow
+[info] Resources optimization params: max_control_utilization=75%, max_compute_utilization=75%, max_compute_16bit_utilization=75%, max_memory_utilization (weights)=75%, max_input_aligner_utilization=75%, max_apu_utilization=75%
+[info] smallcnn Successful Single Context Partition (duration: 0s)
+[info] Validating layers feasibility
+[info] output_layer1: Pass
+[info] input_layer1: Pass
+[info] conv1_sd0: Pass
+[info] smuffers_shortcut_conv1_to_conv2_8: Pass
+[info] conv1_sdc: Pass
+[info] conv1_sd1: Pass
+[info] conv2_sd1: Pass
+[info] conv2_sdc: Pass
+[info] conv2_sd0: Pass
+[info] conv3: Pass
+[info] maxpool1_lanes_feature_splitter: Pass
+[info] maxpool1_lanes_concat: Pass
+[info] avgpool1: Pass
+[info] maxpool1_lanes_2: Pass
+[info] conv4: Pass
+[info] maxpool2: Pass
+[info] dense_conv5: Pass
+[info] Layers feasibility validated successfully
+[info] Running resources allocation (mapping) flow, time per context: 59m 59s
+
+
+[info] Context:0/0 Iteration 0: Trying parallel splits...   
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0                                                                 
+ worker1                                                                 
+ worker2                                                                 
+ worker3                                                                 
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  *          *          *          *          *          *       
+ worker1                                                                 
+ worker2                                                                 
+ worker3                                                                 
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1                                                                 
+ worker2                                                                 
+ worker3                                                                 
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3                                                                 
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+[info] Context:0/0 Iteration 4: Trying parallel mapping...  
+          cluster_0  cluster_1  cluster_2  cluster_3  cluster_4  prepost 
+ worker0  V          *          *          *          *          V       
+ worker1  V          *          *          *          V          V       
+ worker2                                                                 
+ worker3  V          *          *          *          *          V       
+
+  00:00
+
+[info] Iterations: 4
+Reverts on cluster mapping: 0
+Reverts on inter-cluster connectivity: 0
+Reverts on pre-mapping validation: 0
+Reverts on split failed: 0
+[info] smallcnn Successful Allocation (duration: 0s)
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Cluster   | Control Utilization | Compute Utilization | Memory Utilization |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | cluster_0 | 12.5%               | 4.2%                | 3.1%               |
+[info] | cluster_2 | 81.3%               | 52.1%               | 19.5%              |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] | Total     | 18.8%               | 11.3%               | 4.5%               |
+[info] +-----------+---------------------+---------------------+--------------------+
+[info] smallcnn Successful Partition and Allocation (duration: 1s)
+[info] Compiling kernels of smallcnn_context_0...
+[info] smallcnn Successful Kernel Compilation (duration: 0s)
+[info] Building HEF...
+[info] smallcnn Successful Compilation (duration: 1s)
+HEF bytes 102400

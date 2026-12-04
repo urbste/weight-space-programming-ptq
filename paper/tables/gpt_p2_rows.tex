@@ -1,0 +1,4 @@
+ & GPT-6.2-Sol & \makecell[r]{1,818 weights,\\ biases, fc scales} & \best{80.17} & \up{+19.78} & kernel balancing in all layers, bias correction from estimated activations, head rule \\
+ & Opus 5.5 (run 2) & 1,335 weights & 78.82 & \up{+18.43} & kernel balancing in all conv layers \\
+ & Opus 5.5 (run 3) & 1,397 weights & 79.52 & \up{+19.13} & kernel balancing in all conv layers, fc row sums \\
+ & DeepSeek V4 Pro & 114 scales & 60.00 & \down{$-$0.39} & least-squares scale for the RTN codes in every row, no integer weight changed \\

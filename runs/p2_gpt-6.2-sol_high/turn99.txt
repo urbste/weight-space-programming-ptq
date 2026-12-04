@@ -1,0 +1,5 @@
+I adjusted convolution codes to bring each kernel’s weight sum closer to its float32 value. When several edits could achieve that, I favored ones that preserved the kernel’s response to smooth spatial changes. I used rough activation estimates to compensate for remaining offsets in the convolution biases.
+
+For the classifier, I shifted each feature’s weights by a shared amount across all ten classes. This leaves the float32 class ranking unchanged and made room for finer 4-bit steps in most rows. I then requantized the weights and adjusted the biases to reduce estimated logit offsets.
+
+The edits were calculated by hand from the supplied weights. The resulting accuracy was unmeasured.

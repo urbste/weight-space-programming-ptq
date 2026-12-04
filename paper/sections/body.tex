@@ -1,0 +1,634 @@
+% ============================================================================================ 1 INTRODUCTION
+\section{Introduction}\label{sec:intro}
+
+Post-training quantization (PTQ) converts a trained float network to low-bit integers without retraining
+\citep{jacob2018,krishnamoorthi2018,nagel2021whitepaper}. Its simplest form, per-channel symmetric round-to-nearest
+(RTN), is close to lossless at 8 bit for most CNNs, while at 4 bit its accuracy loss varies widely between networks and
+can be large \citep{krishnamoorthi2018,nagel2021whitepaper}. Better PTQ methods fix this with calibration data and
+layer-wise reconstruction \citep{adaround,li2021brecq,gptq}. Data-free methods \citep{nagel2019,cai2020zeroq,guo2022squant}
+work from the checkpoint alone, but they too are fixed numerical procedures, designed by people.
+
+We ask whether a large language model (LLM) can find and execute such a repair by \emph{reading} the weights. The LLM
+gets the weights of a small CNN as text, either the float weights alone or together with the RTN integer weights, and
+writes integer weights and scales (\cref{fig:overview}). It has no code interpreter, no calculator, no data and cannot
+evaluate the network. All arithmetic happens in its own reasoning. The setting is deliberately extreme. Of course, a
+short Python script quantizes better and faster. The question is what the LLM notices in the numbers, how accurately it
+executes what it decides, and what limits it. Answering it tells us whether frontier LLMs can act as \emph{designers}
+of numerical procedures from raw data alone, a capability that matters as LLM agents are increasingly given model
+weights, logs and tensors to inspect and edit.
+
+To make the question testable, we train a 20k-weight CNN on CIFAR-10~\citep{cifar} that fits into the context of
+current LLMs. The small scale is a deliberate experimental control: with every
+weight in context at once and no tools, retrieval or evaluation, whatever the LLM achieves comes from in-context
+numerical reasoning. We do not propose the LLM as a replacement for PTQ code. The second architecture, a
+depthwise-separable network (\cref{sec:dwsep}, 21.5k weights), is kept at the same scale for the same reason.
+We evaluate \emph{four protocols} (\cref{sec:protocols}) that differ in whether the LLM sees the RTN
+network and is told about the accuracy drop, whether it gets BatchNorm statistics, and whether it answers in one
+response or in one response per chunk. We run them on frontier models of three families, Claude, GPT and DeepSeek, and compare the
+hand-made networks with the PTQ recipes a practitioner would try first, with published data-free and calibrated
+methods, and with matched random controls.
+
+A rule that an LLM applies here may be derived from the numbers, or recalled from the PTQ literature and recognized as
+applicable. For kernel balancing, the kernel step of SQuant~\citep{guo2022squant}, our runs cannot tell the two apart
+(\cref{sec:rules}). Two tests are harder to pass by recall: a classifier, where one model writes a rule we did not find
+in prior work, and a depthwise-separable network, where most weights sit in 1$\times$1 rows and the known rule stops
+working, so a model has to find something else (\cref{sec:dwsep}).
+
+\para{Contributions.}
+\begin{itemize}
+\item A testbed for \emph{tool-free weight-space programming}: four protocols, exact prompts, a parser that never
+repairs answers, and verbatim replies of 28 runs of Claude, GPT and DeepSeek models, compared with 14 PTQ baselines,
+bootstrap intervals and random controls that hold the LLM's edit budget fixed (\cref{sec:method,sec:main}).
+\item Evidence that frontier LLMs \emph{discover and execute} a published data-free correction by hand. Opus 5.5,
+Sonnet 5.5, GPT-6.2-Sol and GPT-6.2-Astra balance the per-kernel rounding-error sums (\emph{kernel balancing}, the
+kernel step of SQuant~\citep{guo2022squant}). \textbf{GPT-6.2-Sol, one layer per answer, reaches 80.17\%}, 0.5\pp\
+below AdaRound and GPTQ with calibration data, by adding a bias correction from activation means it estimates from the
+weights and a new rule for the classifier. From the float weights alone it reaches 79.29\%, while the Claude and
+DeepSeek models write RTN with adjusted scales (\cref{sec:exp}).
+\item A first-order error model, validated on data, that explains the rule: the per-kernel error sum sets the mean
+shift of every output (\cref{sec:analysis}).
+\item A pre-registered test on a depthwise-separable network of the same size, where the model predicts that kernel
+balancing stops working (59.7\%). GPT-6.2-Sol reaches 79.32\% without the predicted rule, mainly through bias
+corrections, and turns 42 dead channels into one-tenth-scale correction terms for the next layer, a construction we
+did not anticipate (\cref{sec:dwsep}).
+\item A transfer test on a vendor-compiled network: given the int4 network inside a Hailo compiler archive, Opus 5.5
+balances 95\% of the kernels at the compiler's steps and lifts accuracy from 50.13\% to 77.23\%, level with the exact
+rule. The repair is data-agnostic, so it applies when the data are private, unavailable or were never shipped with the
+model; it is not more robust to distribution shift than the compiler's calibrated levels (\cref{sec:hailo}).
+\end{itemize}
+
+% ============================================================================================ 2 RELATED WORK
+\section{Related work}\label{sec:related}
+
+\para{Post-training quantization.} Per-channel RTN with BatchNorm folding is the standard baseline
+\citep{jacob2018,krishnamoorthi2018}. Clipping the range trades clipping error for resolution, analytically in ACIQ
+\citep{banner2019aciq} and by MSE search in most toolchains \citep{nagel2021whitepaper}. Outlier channel splitting
+\citep{zhao2019ocs} avoids clipping by duplicating channels. Rounding to nearest is not optimal for the layer output.
+AdaRound \citep{adaround} learns the rounding direction per weight from calibration data, BRECQ \citep{li2021brecq}
+reconstructs blocks, and GPTQ \citep{gptq} uses second-order information to compensate errors column by column. Without
+data, DFQ \citep{nagel2019} equalizes ranges across layers and corrects the bias shift caused by rounding, estimating
+input statistics from BatchNorm parameters. ZeroQ \citep{cai2020zeroq} synthesizes calibration data from BatchNorm
+statistics. SQuant \citep{guo2022squant} approximates the Hessian by element-, kernel- and channel-wise terms and flips
+rounding decisions until the absolute rounding-error sum of every kernel is at most half a step, then does the same per
+output channel while allowing one step per kernel. Vendor toolchains for edge accelerators differ in scaling and
+clipping, so the same checkpoint can reach different accuracy on different backends \citep{dhahri2025quanttrim}. The
+correction our LLMs find, constraining the sum of rounding errors per kernel, is the kernel step of SQuant. AdaRound
+learns rounding decisions of this kind from data.
+
+\para{LLMs over numbers and weights.} LLMs can act as optimizers that propose solutions from a history of scored
+attempts \citep{yang2024opro}, or drive program search with an evaluator in the loop \citep{romera2024funsearch}. Both
+rely on feedback, which we remove. Weight-space learning trains networks that take other networks' weights as input
+\citep{schurholt2021,navon2023}. We instead ask a general LLM to reason over weights in context.
+\citet{bills2023} use LLMs to explain individual neurons from activations, while here the LLM sees only parameters.
+Weight-space programming \citep{takehi} lets LLM agents edit network weights with tools and evaluation. Our setting is
+its tool-free limit, where every operation must be carried out in chain-of-thought \citep{wei2022cot}.
+
+% ============================================================================================ 3 METHOD
+\section{Setting and protocols}\label{sec:method}
+
+\subsection{Network, baseline and notation}\label{sec:baseline}
+
+\net\ has four conv(3$\times$3)--BN--ReLU blocks with 8, 16, 32 and 48 channels, 2$\times$2 max-pooling after blocks 2
+and 3, global average pooling and a 48$\to$10 linear layer (20,280 weights). It is trained on CIFAR-10 for 500 epochs
+(SGD, Nesterov, one-cycle, weight decay $5\cdot10^{-4}$, crop and flip) on a fixed 45k/5k train/val split and reaches
+82.14\% val and 81.42\% test accuracy (\cref{fig:arch} in \cref{app:protocol}).
+
+BatchNorm is folded into the convolutions. We call the weights that compute one output channel a \emph{row}, which is
+one conv filter ($C_\text{in}\times 3\times 3$ weights) or one row of the fc matrix (48 weights). The network has 114
+rows (8+16+32+48+10). The row is also the unit in which the LLMs read and write the network. The input lists each row
+with its scale and bias (\cref{app:protocol}), edits address weights by layer and row, and in P3/P4 the LLM writes one
+line per row. Per-channel RTN gives each row $r$ with weights $w_{rj}$ its own scale:
+\begin{equation}\label{eq:rtn}
+  s_r = \max_j |w_{rj}| \,/\, q_\text{max}, \qquad q_{rj} = \operatorname{round}(w_{rj} / s_r),
+\end{equation}
+where $q_{rj}$ is the integer weight, $s_r$ the per-row scale and $s_r q_{rj}$ the dequantized weight used at
+inference. With $b$ bits, $q_\text{max} = 2^{b-1}-1$ ($q \in \{-7,\dots,7\}$ at int4). Biases and activations stay
+float (BN folding does not change per-channel RTN).
+
+For a row with scale $s$ we write $u = w/s$ for a float weight in units of the quantization step, $q =
+\operatorname{round}(u)$ for its integer weight and $e = q - u \in [-\tfrac12, \tfrac12]$ for its rounding error. The
+\emph{kernel sum} $E = \sum_k e_k$ adds the rounding errors over the nine positions $k$ of one 3$\times$3 kernel (for fc
+layers, over a whole row). \Cref{fig:anatomy}a shows these pieces on one kernel of the network.
+
+\para{The task.} An answer defines a new int4 network $(s', q', b')$: per-row scales, integer weights $q' \in
+\{-7,\dots,7\}$ and biases. The LLM should choose it to maximize accuracy,
+\begin{equation}\label{eq:task}
+  \max_{s',\,q',\,b'} \; \operatorname{Acc}\big(f(\,\cdot\,;\, s' \odot q',\, b')\big),
+\end{equation}
+where $f$ is the network and $s' \odot q'$ scales every row of integers by its scale. It never sees $f$, data or
+$\operatorname{Acc}$: it must pick $(s', q', b')$ from the text alone. In P1/P2 it starts from RTN and writes sparse
+edits (\cref{fig:anatomy}b); everything it does not edit keeps its RTN value. To check whether an answer follows the rule
+the LLMs found, we also report a \emph{structural score}, the fraction of the $K$ conv kernels whose rounding errors
+nearly cancel,
+\begin{equation}\label{eq:structure}
+  S = \frac{1}{K} \sum_{k=1}^{K} \mathbb{1}\big[\,|E_k| \le \tfrac12\,\big],
+\end{equation}
+which is about 0.4 for RTN and 1 for kernel balancing (\cref{sec:baselines}).
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{figs/anatomy.tex}}
+\caption{\textbf{The pieces of the task.} (a) A layer consists of rows (output channels), and a conv row of one
+3$\times$3 kernel per input channel; every row has one step $s_r$ and one bias $b_r$. The kernel shown is conv2, row 3,
+input channel 0 of the int4 dump. Each weight is given in units of the step ($u$) next to its RTN integer ($q$), and its
+rounding error $e = q - u$ (cell colour) is small, but the nine errors add up to $E = +0.90$. (b) The edit language of
+P1/P2 and the row format of P3/P4. The single edit shown rounds the boxed weight down and brings the kernel sum to
+$-0.10$, which is what kernel balancing does. (c) Every answer is parsed without repair, turned into an int4 network
+and scored on the test set; the structural score $S$ (\cref{eq:structure}) checks whether the kernels are balanced.}
+\label{fig:anatomy}
+\end{figure}
+
+\subsection{Protocols}\label{sec:protocols}
+
+In every experiment, an LLM (\cref{sec:setup}) receives a task description and \net\ as text and returns a quantized
+version of \net. \Cref{app:prompts} gives the task descriptions. The four protocols differ in what the LLM sees and
+what it writes (\cref{fig:overview}, bottom).
+
+\para{P1: whole network, one answer.} The LLM sees the float weights in units of the step, $u = w/s$ (two decimals),
+and the RTN integer weights $q$ for every row, plus RTN scales and biases. It is told the architecture, the input
+normalization, and that the float network scores 82.14\% on a held-out split while the quantized one scores 60.38\%.
+It answers with sparse edits that set one integer weight, replace a 3$\times$3 kernel or an fc row, or set a scale or a
+bias. Unmentioned values keep their RTN value. Invalid lines are skipped, never repaired. Writing $u$ instead of $w$
+saves one division per weight and exposes the rounding residual $u - q$ directly, which is a hint.
+
+\para{P2: layer by layer.} Same input, delivered in eleven chunks (conv1, conv2, conv3 in two, conv4 in six and fc,
+with at most 256 kernels each). The LLM answers each chunk in its own response, inside one conversation, so every chunk
+gets a fresh output budget while the context keeps everything so far.
+
+\para{P3: from float weights.} The LLM gets only the float weights (three decimals), in 19 chunks of at most 1,152
+weights, and writes the 4-bit network itself as one line \texttt{ROW <layer> <r> SCALE <s> Q <codes>} per output row,
+with free scale and integer weights in $[-7, 7]$. The prompt does not mention RTN or the accuracy gap. A missing row, a
+wrong number of integer weights or an out-of-range integer weight falls back to RTN for that row.
+
+\para{P4: from float weights with BN statistics.} As P3, plus $\gamma$, $\beta$, running mean and variance for every
+conv channel. Published data-free methods use these statistics in place of data: DFQ~\citep{nagel2019} estimates the
+input means from them for bias correction, and ZeroQ~\citep{cai2020zeroq} synthesizes calibration data from them. P4
+tests whether the LLM uses them in a similar way. Biases stay fixed, so the statistics can only act through integer
+weights and scales.
+
+\subsection{LLMs and evaluation}\label{sec:setup}
+
+\para{LLMs and tool restriction.} We run Claude Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2, the GPT models
+GPT-6.2-Sol, GPT-6.2-Astra and GPT-6.1-Terra, and DeepSeek V4 Pro (\cref{tab:main} lists which model ran which
+protocol). Every harness withholds tools: the Claude models ran as subagents that could only read their task files or
+from the command line with all tools disabled, the GPT models through the Codex CLI with every tool feature off, and
+DeepSeek through its chat API without tool definitions; we audited every transcript and found no tool call
+(\cref{app:gpt}). Every model reasons before it answers, at effort \texttt{high} except the Claude subagent runs,
+and because Claude and GPT reasoning is hidden, only edits written in the visible answer count.
+
+\para{Evaluation.} We report test accuracy on the 10k CIFAR-10 test images with 95\% bootstrap confidence intervals
+(\cref{app:baselines}) unless stated otherwise. For analysis only, we compute on the 5k validation images per-layer
+output SNR $10 \log_{10} (\sum y_\text{fp}^2 / \sum (y_q - y_\text{fp})^2)$, \emph{isolated} (float input to each
+layer) and \emph{accumulated} (quantized network end to end), input means and patch covariances. The LLMs never see
+these.
+
+\subsection{Baselines and controls}\label{sec:baselines}
+
+To judge what the LLMs achieve, we compare them with three groups of PTQ methods, all run in Python on the same
+network with the same int4 format (weights only, one scale per row, float biases; details in \cref{app:baselines}).
+
+\para{Textbook data-free recipes.} What a practitioner tries first: \emph{per-tensor} and \emph{per-row RTN};
+\emph{MSE clipping}, a per-row scale search that minimizes the weight MSE, the default of most toolchains
+\citep{nagel2021whitepaper}; \emph{bias correction from BN statistics}, which predicts the input means from $\beta$ and
+$\gamma$ and cancels the expected output shift; and \emph{DFQ} \citep{nagel2019}, cross-layer equalization followed by
+that bias correction. None uses data.
+
+\para{Rounding corrections.} \emph{Kernel balancing} re-rounds integer weights, cheapest first, until every kernel sum
+satisfies $|E| \le \tfrac12$. This is the rule Opus 5.5 and Sonnet 5.5 describe in P1 (\cref{sec:whole}); we call our
+implementation, run on every kernel, \emph{exact kernel balancing}. It produces the same integer weights as the kernel
+step of SQuant~\citep{guo2022squant}, and we also run the full \emph{SQuant-K+C}. \Cref{sec:two-corrections} gives the
+theory. These rules use no data either.
+
+\para{Calibrated methods.} \emph{Bias correction} with input means measured on validation images, and AdaRound
+\citep{adaround} and GPTQ \citep{gptq} with 1,024 calibration images from the training split. These are upper
+references that the LLMs, which see no data, cannot be expected to reach.
+
+\para{Controls.} To test whether \emph{which} weights the LLM changes matters, or merely \emph{that} it changes some, we
+re-round random near-tie weights, as many per layer as the LLM changed, and we run kernel balancing with a random
+instead of the cheapest same-sign weight.
+
+% ============================================================================================ 4 RESULTS
+\section{Results}\label{sec:exp}
+
+\subsection{What RTN does to the network}\label{sec:damage}
+
+For our network, RTN is basically lossless at 8 bit (81.45\%, 98.6\% agreement with float) and drops by 21 percentage
+points (pp) to 60.39\% at 4 bit (\cref{tab:bits}). Below 4 bit RTN gives 28.7\% at 3 bit and chance at 2 bit, and no
+data-free correction comes near float accuracy, so \emph{we study the 4-bit case, where corrections can recover most of
+the loss}. The loss is not caused by a single layer. The isolated SNR of all five int4 layers lies between 14 and
+19\,dB, while the accumulated SNR falls from 18.6\,dB after conv1 to 3.5\,dB at the logits (\cref{tab:layers},
+\cref{fig:snr}). Every layer contributes a similar error, and the errors compound.
+
+\begin{table}[!tbp]
+\centering
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\caption{Test accuracy (\%) of RTN and two corrections from 8 to 2 bit. FP32: 81.42. Bold: best per column.
+$^\dagger$Uses input means measured on validation images.}\label{tab:bits}
+\setlength{\tabcolsep}{3.2pt}\small
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrr}
+\toprule
+ & 8 & 6 & 5 & \cellcolor{rowgray}4 & 3 & 2 \\
+\midrule
+RTN & \best{81.45} & 80.86 & 77.91 & \cellcolor{rowgray}60.39 & 28.70 & 8.60 \\
++ bias corr.$^\dagger$ & 81.38 & 81.33 & \best{80.80} & \cellcolor{rowgray}75.29 & 50.75 & 12.03 \\
+kernel bal. & 81.41 & \best{81.55} & 80.10 & \cellcolor{rowgray}77.80 & 62.47 & \best{13.26} \\
+both$^\dagger$ & 81.40 & 81.43 & 80.54 & \cellcolor{rowgray}\best{79.68} & \best{64.23} & 12.64 \\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\textwidth}
+\centering
+\caption{RTN int4 layer statistics. Peak/RMS: largest over RMS float weight. Zeros: fraction of zero integers. SNR
+(dB): accumulated and isolated. $|E|$: mean absolute kernel sum (fc: row sum), in steps.}\label{tab:layers}
+\setlength{\tabcolsep}{3.2pt}\small
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrr}
+\toprule
+layer & weights & peak/RMS & zeros & SNR acc. & SNR iso. & $|E|$ \\
+\midrule
+conv1 & 216    & 2.28 & .18 & 18.6 & 18.6 & 0.59 \\
+conv2 & 1,152  & 3.03 & .22 & 12.8 & 17.4 & 0.71 \\
+conv3 & 4,608  & 3.32 & .21 & 8.0  & 13.7 & 0.68 \\
+conv4 & 13,824 & 3.23 & .19 & 6.8  & 16.8 & 0.73 \\
+fc    & 480    & 3.03 & .18 & 3.5  & 17.7 & 1.29 \\
+\bottomrule
+\end{tabular}}
+\end{minipage}
+\end{table}
+
+\input{sections/main_results}
+
+\subsection{P1: the whole network in one answer}\label{sec:whole}
+
+In P1, Opus 5.5 and Sonnet 5.5 arrive at the same idea. Both argue that natural images are smooth, so a 3$\times$3
+kernel responds mainly to the sum of its weights. They compare float and integer sums per conv1 kernel and re-round the
+weight closest to a boundary where they differ by more than about half a step. This is kernel balancing, which we
+analyze in \cref{sec:model}. They change 11 and 13 integer weights (0.05\% of the weights, 8 in common) and gain
+3.7--4.0\pp. Their hand execution is accurate: Sonnet 5.5's 13 edits match exact kernel balancing in 11 positions, and
+the edited conv1 layers reach the same mean $|E|$ as exact kernel balancing (0.27 vs.\ 0.59 for RTN). Haiku 5.5
+balances the fc row sums instead. None of the Claude models touches conv3 or conv4: all state that the work does not
+fit into one answer and stop. An Opus 5.5 repeat extends the rule to conv2 and the fc row sums (68.99\%) but again
+leaves conv3 and conv4 as ``too many to work through by hand here''. The limit is the length of one answer, which must
+hold the reasoning and every edit; applied to all conv layers, the same rule gives 77.63\%.
+
+The limit does not stop GPT-6.2-Sol. In a single answer of 52k output tokens (43k of them reasoning) it writes 716 edit
+lines and reaches 78.09\% \ci{77.3}{78.9}, as high as exact kernel balancing in code ($+0.46$\pp, $[-0.15, 1.06]$,
+$p = 0.14$). Of its 600 changed conv weights, 556 are identical to exact kernel balancing. In conv1 and conv2 it
+reaches the mean $|E|$ of exact kernel balancing; in conv3 and conv4 it balances only the kernels with the largest
+error sums (mean $|E|$ 0.53 vs.\ 0.25), which keeps the answer within its length. The conv edits alone give 76.67\%;
+the rest comes from the head rule (\cref{sec:head}). Two repeats give 77.19\% and 70.90\%, all three with kernel
+balancing (\cref{app:repeats}). GPT-6.2-Astra follows the same plan with fewer conv edits (74.06\%), GPT-6.1-Terra
+changes two conv1 weights and stops after 823 output tokens (61.48\%), and DeepSeek V4 Pro rescales 14 rows without
+changing an integer weight (60.13\%).
+
+\subsection{P2: one answer per layer}\label{sec:layerwise}
+
+With one response per chunk, Opus 5.5 works through every kernel of every conv layer (13, 77, 300 and 974 edits) and
+reaches 77.95\% test (78.62\% val), which closes 17.6 of the 21\pp\ gap to float and matches exact kernel balancing
+within noise (\cref{fig:recovery}). Opus 5.5 did not edit fc, and exact kernel balancing on the conv layers alone gives
+77.63\%. The run was interrupted and its conv1 and conv2 edits were re-emitted after resumption (\cref{sec:limits}).
+1,314 of its 1,364 edits coincide with exact kernel balancing in position and value, no integer weight moves by more
+than one step, 118 of 2,200 kernels keep $|E| > \tfrac12$, and the kernel sums have the same distribution as those of
+exact kernel balancing (\cref{fig:kernelsums}). Isolated SNRs match exact kernel balancing within 0.4\,dB in every
+layer, and the accumulated SNR at the logits rises from 3.5 to 12.8\,dB (\cref{fig:snr}). Its curve runs ahead of
+exact kernel balancing by 2.3\pp\ after conv2 and a few tenths at the end, which mainly shows that the choice among
+nearly equivalent flips moves accuracy by about 1\pp. Two repeats reach 78.82\% and 79.52\%, and all three runs
+balance every conv layer.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[b]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figs/recovery.pdf}
+\caption{P2: test accuracy after applying the edits up to a layer, LLMs vs.\ exact kernel balancing. Band: range of
+the three Opus 5.5 runs; line: the original run.}
+\label{fig:recovery}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figs/snr.pdf}\vspace{-1mm}
+\caption{Output SNR per layer at int4. (a) Accumulated over the quantized network, (b) isolated, with float input to
+each layer.}
+\label{fig:snr}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/kernel_sums.pdf}
+\caption{Distribution of the per-kernel rounding-error sum $E$ for RTN, exact kernel balancing and Opus 5.5 by hand
+(P2), as a fraction of each layer's kernels. The gray band marks $|E| \le \tfrac12$, the target of kernel balancing; the
+numbers give the share of kernels inside it (exact kernel balancing: 100\%).}\label{fig:kernelsums}
+\end{figure}
+
+\para{GPT-6.2-Sol: three data-free corrections by hand, 80.17\%.} GPT-6.2-Sol reaches \textbf{80.17\%} \PtwoCI, the
+best hand-made network of this study and 0.5\pp\ below AdaRound and GPTQ with 1,024 calibration images. It is
+significantly above SQuant-K+C (\PtwoSQ) and level with the best data-free stack we ran, kernel balancing with the BN
+bias correction (\PtwoKBBC). Its summary names three steps, and the edits confirm each of them:
+\begin{enumerate}
+\item \emph{Kernel balancing in all conv layers.} It changes 1,537 conv integer weights, none by more than one step,
+and reaches the mean $|E|$ of exact kernel balancing in every layer (0.27, 0.25, 0.26, 0.26 vs.\ 0.27, 0.25, 0.26,
+0.26). Only 54\% of its flips coincide with exact kernel balancing: when several flips fix a kernel sum, it ``favored
+ones that preserved the kernel's response to smooth spatial changes''. Its conv codes alone give 78.45\%, 0.8\pp\ more
+than exact kernel balancing.
+\item \emph{Bias correction from estimated activations.} It edits every bias of conv2--conv4 and fc ``to compensate
+for remaining offsets'', using ``rough activation estimates''. P2 contains no BN statistics and no data, so the input
+means of \cref{eq:shift} must be guessed from the weights and biases. The guesses are good: per layer, the bias changes
+correlate with the exact correction from measured input means at 0.997, 0.985, 0.940 and 0.982, with slopes of
+0.83--0.94 in the conv layers. Its own biases give 80.17\%, the exact BN bias correction applied to its codes 79.91\%.
+\item \emph{The head rule} of \cref{sec:head}: fc scales lowered by a median factor of 0.76 and a per-feature offset
+shared by all classes.
+\end{enumerate}
+The run produced 1.67M output tokens over 13 answers, 92\% of them hidden reasoning (\cref{tab:gpttokens}).
+
+\para{The other models.} Sonnet 5.5 reads all chunks and edits nothing, citing missing activation statistics,
+although it found kernel balancing in P1. Haiku 5.5 shrinks eleven scales by 0.9 and loses 0.5\pp. DeepSeek V4 Pro
+replaces every scale by the least-squares optimum for the existing RTN integer weights, $s' = s \sum_i u_i q_i / \sum_i
+q_i^2$, which minimizes the weight error of each row and leaves accuracy at 60.00\%; minimizing the weight error is
+not what matters for the output (\cref{sec:model}).
+
+\subsection{P3/P4: quantizing from float weights alone}\label{sec:direct}
+
+\para{Without the RTN result (P3).} Opus 5.5 states the textbook recipe ($s = \max|w|/7$, ``wastes none of the 15
+levels'') and executes it accurately. In each layer, 98.1--100\% of integer weights equal $\operatorname{round}(w/s)$ for
+its own scale, and 47 of the 48 exceptions lie within 0.02 of a tie. Its one departure is a lower scale (median
+0.96$\times$ RTN) for conv4 rows with one or two outliers. It scores 60.58\%, +0.2\pp\ over RTN. The conv4 clipping is
+worth +1.5\pp, while three conv1 integer weights rounded the other way at exact ties cost 1.1\pp. Three rows have the
+wrong length (143, 290, 287 integer weights) and fall back to RTN. Without the RTN integer weights and without being
+told that RTN fails, the LLM does not look for a problem.
+
+\para{With BN statistics (P4): the Claude and DeepSeek models.} No Claude model uses the statistics. Opus 5.5 and
+Fable 5.2 state that they were only context. Sonnet 5.5 argues that they are already folded into the weights, which is
+true for the scales and misses that the running means describe activations. The statistics would have allowed one
+useful correction: they give the input means $\mu_c$ (\cref{sec:why}), and with them each row can be rounded so that
+its mean shift in \cref{eq:shift} cancels. \emph{Opus 5.5} (63.26\%) repeats its P3 strategy with more clipping
+(median scale ratios 0.96 in conv4, 0.97 in fc); re-rounding the float weights exactly at its scales gives 63.07\%, so
+the gain is in the scales, and MSE clipping on conv4 and fc, which it approximates by eye, gives 64.39\%. \emph{Fable
+5.2} (69.97\%, all 114 rows valid) is the best Claude result without the RTN integer weights. Its summary describes
+``per-row round-to-nearest with a mildly clipped scale'' and adds ``when one weight was an isolated outlier, I picked a
+smaller scale and let that weight clip to $\pm7$''. The data confirm this: in conv2, conv4 and fc the scale ratio
+correlates with the ratio of largest to second-largest weight at $-0.87$, $-0.85$ and $-0.90$, and its kernel sums are
+not reduced (\cref{sec:clipping}). \emph{Sonnet 5.5 and Haiku 5.5} choose plain max/7 RTN and fail at execution: most
+rows have the wrong number of integer weights or are cut off (19--39 of 114 valid), and Haiku 5.5's valid rows equal
+RTN in 98--100\% of the integer weights. \emph{DeepSeek V4 Pro} writes plain RTN with scales within 2\% of $\max|w|/7$
+(64.15\%); exact rounding at its scales gives 63.91\%, so its gain also comes from small scale changes.
+
+\para{GPT-6.2-Sol: kernel balancing from float weights alone, 79.29\%.} Without the RTN network and without being told
+that rounding fails, GPT-6.2-Sol writes all 20,280 integer weights by hand (114 of 114 rows valid) and reaches
+\textbf{79.29\%} \PfourCI, as high as SQuant-K+C. It is the only run in P3/P4 that corrects the rounding. Its scales
+alone, rounded to nearest, give 70.69\%: like Fable 5.2 it clips isolated outliers (median scale ratios 0.96--0.98).
+Its integer weights then differ from rounding at its own scales in 1,446 positions, and 1,360 of its 1,427 conv flips
+are identical to exact kernel balancing at those scales, which gives 79.25\%. It describes this as adjusting near-tie
+choices ``to better preserve convolution kernel sums and reduce estimated shifts in the final logits'', and says it
+used the BN statistics ``to approximate activation magnitudes''. Adding the exact BN bias correction in code gives
+80.32\%. P4 produced 1.88M output tokens over 21 answers.
+
+\subsection{A new rule for the classifier}\label{sec:head}
+
+GPT-6.2-Sol and GPT-6.2-Astra invent a rule for the head that no Claude model and none of our baselines uses. The fc
+layer computes $z_i = \sum_j W_{ij} a_j + b_i$ from the pooled ReLU features $a_j$. Adding $c_j$ to every class weight
+of feature $j$ adds $c_j a_j$ to every logit and leaves the argmax unchanged, and because ReLU is positively
+homogeneous, multiplying a conv4 row (its scale and its bias) by $r_j > 0$ and the fc column by $1/r_j$ leaves the
+network unchanged. GPT-6.2-Sol states the first invariance explicitly (``a weight offset shared by every class adds the
+same amount to every logit and leaves the argmax unchanged''), rescales the conv4 rows by 0.40--0.92 together with
+their biases, and re-quantizes fc so that its error becomes mostly a per-feature offset shared by all classes: the
+class-dependent part of the fc error drops from 0.085 (RTN) to 0.041 (rms). The head edits alone raise RTN from
+60.39\% to 64.41\%. We implemented the rule exactly in code (\texttt{analysis/head\_offset.py}: per fc column a grid
+search over $r_j$ and $c_j$ that minimizes the class-dependent error). It adds 3.1\pp\ to RTN (63.52\%) but only
+$+0.33$\pp\ to exact kernel balancing ($[-0.12, 0.77]$, $p = 0.16$), and nothing once a bias correction is added
+(\cref{tab:main}). The rule is valid and data-free, but most of what it repairs is the mean shift that kernel balancing
+and bias correction also remove.
+
+\subsection{Inference cost}\label{sec:tokens}
+
+Kernel balancing in Python runs in milliseconds on a CPU and AdaRound in a few minutes on one GPU, whereas all Claude
+calls together produced 3.6M output tokens (about \$81 at list API prices) and GPT-6.2-Sol's P2 and P4 runs 1.67M and
+1.88M. Output tokens dominate wherever an LLM computes by hand, because every kernel costs reasoning tokens, and the P4
+runs, which write every integer weight, account for two thirds of the Claude total. Per point gained, Opus 5.5 in P2
+(about \$13 for 17.6\pp) is far cheaper than Fable 5.2 in P4 (\$24.7 for 9.6\pp); \cref{app:tokens} gives the
+breakdown and the effect of the input encoding.
+
+% ============================================================================================ 5 ANALYSIS
+\section{What the LLMs did and why it works}\label{sec:analysis}
+
+The LLMs that gain over RTN use one of two mechanisms. In P1/P2 they keep the RTN scales and change the rounding of
+single weights (kernel balancing). In P3/P4 they keep plain rounding and change the scales (outlier clipping). This
+section explains why each works and why the LLMs probably chose them.
+
+\subsection{Kernel balancing}\label{sec:model}
+
+Two observations call for an explanation. First, the per-weight error of int4 RTN is small (about 13\% relative RMS),
+yet accuracy drops by 21\pp. Second, kernel balancing makes individual weights \emph{less} accurate, so per-weight
+error cannot be what it optimizes. A first-order model of the rounding error explains both and makes predictions that
+we test on validation data. A conv output is $y_o = \sum_c \sum_k W_{ock} x_{ck}$ over input channels $c$ and kernel
+positions $k$. With the weight error $\Delta W = sq - w = se$, the output error is $\Delta y_o = \sum_c \sum_k \Delta
+W_{ock} x_{ck}$.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{figs/kernel.tex}}
+\caption{\textbf{Kernel balancing.} Cells are colored by the rounding error $e = q - u$. (a)~On a flat input patch
+($x_k = x$) the output error is $s\,x\,E$. Kernel A has the larger per-weight error but its errors cancel; kernel B
+has small errors of one sign that add up. (b)~RTN errors that happen to be mostly positive sum to $E = +1.35$ steps.
+Moving one weight down by one step lowers $E$ by 1. Balancing picks the weight with the largest positive error, the one
+closest to its rounding boundary (1.55, error $+0.45$), and rounds it down from 2 to 1. The squared error grows by $1 -
+2\cdot0.45 = 0.10$, but on a flat patch the output error falls from $1.35\,s\,x$ to $0.35\,s\,x$.}\label{fig:kernel}
+\end{figure}
+
+\subsubsection{Why the kernel sum matters}\label{sec:constant}
+The output error of one kernel is $\Delta y = s \sum_k e_k x_k$, so each rounding error is weighted by the input it
+multiplies. Consider a constant input patch, where the nine inputs under the kernel are equal, $x_k = x$. Then $x$
+factors out, and $\Delta y = s x \sum_k e_k = s x E$. Which weight carries which error no longer matters, only the
+total. \Cref{fig:kernel}(a) shows two error patterns. In kernel A the individual errors are large ($\|e\|^2 = 0.50$)
+but cancel, $E = 0$, so a constant patch produces no output error. In kernel B every error is small ($+0.1$, $\|e\|^2
+= 0.09$) but all have the same sign, so they add up to $E = 0.9$ and the output is off by $0.9\,sx$. Per-weight error
+and output error rank the two kernels in opposite order. RTN minimizes every $|e_k|$ separately and never checks
+whether the errors cancel.
+
+Real patches are not always close to constant (e.g.\ at edges). Writing each input as the patch mean plus a deviation,
+$x_k = \bar x + d_k$ with $\sum_k d_k = 0$, splits the output error exactly into
+\begin{equation}\label{eq:split}
+  \Delta y = s\,\bar x\,E + s \sum_k e_k d_k .
+\end{equation}
+The first term depends only on the kernel sum. The second comes from edges and texture inside the patch and depends on
+the individual errors; kernel balancing will not reduce it and might increase it slightly. Natural images and feature
+maps are mostly smooth, so the first term dominates, except at edges. \Cref{sec:why} measures both terms. That a
+kernel responds mainly to the sum of its weights is also the argument Opus 5.5 and Sonnet 5.5 give for their edits in
+P1 (\cref{sec:whole}).
+
+\subsubsection{Mean shift and fluctuating error}
+Averaged over positions and images, each input channel $c$ has a mean input $\mu_c = \mathbb{E}[x_{ck}]$ (about 0 for
+the normalized image, positive after ReLU), which takes the place of $x$ and gives an expected output shift
+\begin{equation}\label{eq:shift}
+  \mathbb{E}[\Delta y_o] = \sum_c \Big(\sum_{k \in 3\times3} \Delta W_{ock}\Big) \mu_c = s_o \sum_c E_{oc}\,\mu_c ,
+\end{equation}
+a bias that is the same at every position and in every image, so it does not average out. What remains, $\Delta y_o -
+\mathbb{E}[\Delta y_o]$, is a fluctuating part. It changes with the content of each patch and averages to zero, like
+noise. A bias correction can cancel the mean but not this part. Its size depends on how the inputs vary together.
+Assume the nine inputs of a kernel have variance $\sigma^2$ and common correlation $\rho$. Then the variance of the
+fluctuating part, in units of $s^2$, is
+\begin{equation}\label{eq:equicorr}
+  e^\top \Sigma\, e = \sigma^2 \big[(1-\rho)\,\|e\|_2^2 + \rho\, E^2\big],
+\end{equation}
+which interpolates between the per-weight error $\|e\|_2^2$ (uncorrelated inputs, $\rho = 0$) and the kernel sum $E^2$
+(constant patches, $\rho = 1$). \Cref{app:rho} relates $\sigma^2$ and $\rho$ to the two terms of \cref{eq:split}. RTN
+minimizes every $|e_k|$ but leaves $E$ unconstrained: with nine i.i.d.\ uniform errors, $\operatorname{std}(E) \approx
+0.87$ steps.
+
+\subsubsection{Two corrections}\label{sec:two-corrections}
+\emph{Bias correction}~\citep{nagel2019} keeps the integer weights and changes the bias. It adds $\delta b_o =
+-\mathbb{E}[\Delta y_o]$ from \cref{eq:shift}, which removes the mean shift. It needs the input means $\mu_c$, from data
+or from the BN parameters, and leaves the fluctuating part of the error unchanged.
+
+\emph{Kernel balancing} (\cref{fig:kernel}b) keeps the bias and changes integer weights until every kernel has $|E| \le
+\tfrac12$. Rounding a weight to its other neighboring integer changes its error, and therefore $E$, by exactly 1. The
+weights to change are chosen by cost: changing a weight with error $e_k$ raises its squared error by $1 - 2|e_k|$, so
+the cheapest weights are those with $|e_k|$ close to $\tfrac12$, whose float value lay almost halfway between two
+integers. Balancing therefore changes the weights whose error has the same sign as $E$ and the largest magnitude. It
+needs no data and changes few integer weights. Because $E$ appears in both \cref{eq:shift} and \cref{eq:equicorr}, a
+smaller $E$ lowers the mean shift for any input means and lowers the correlated part of the error whenever $\rho > 0$.
+For fc layers we apply the same rule to the sum over the whole row. SQuant motivates this step with a Hessian
+approximation that is constant within a kernel, which corresponds to $\rho > 0$ in \cref{eq:equicorr}. \Cref{eq:shift}
+gives a second reason for it, because the same sum sets the mean shift.
+
+\subsubsection{Validation on data}\label{sec:why}
+The mean shift predicted by \cref{eq:shift} from measured input means matches the measured pre-activation shift with
+correlation $\ge 0.994$ in every layer. At int4 it is 7--11\% of the output standard deviation. For the unpooled inputs
+of conv2 and fc the input means can also be predicted from BN parameters alone (a clipped Gaussian with mean $\beta$
+and std $|\gamma|$, correlation 0.95 and 0.92), as in DFQ~\citep{nagel2019}.
+
+\Cref{tab:decomp} splits the expected squared layer error, using measured patch covariances. The mean term is about
+40\% of the RTN error. Bias correction removes it and nothing else. Kernel balancing removes about 90\% of it and makes
+the off-diagonal term slightly more negative, so both corrections reach nearly the same total error (.014 and .013). A
+relative error of only 0.024 thus costs 21\pp, because a small systematic error matters more than a larger random one.
+
+The split of \cref{eq:split} shows where balancing helps (\cref{fig:edge}). Under RTN the patch-mean term, which holds
+the mean shift plus the fluctuation of the patch mean, carries 53--76\% of the squared output error in conv1--conv4.
+Balancing cuts this term to 9--30\% of its RTN value, while the detail term grows by 21--46\%. On the smoothest tenth
+of patches it removes 68--87\% of the error in conv1--conv3, while on the sharpest edges in conv1 it increases the error
+by half, because there the individual errors matter.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[b]{0.3\textwidth}
+\centering\small
+\captionof{table}{Expected squared layer error at int4 relative to the float pre-activation variance (mean over
+layers, float inputs).}\label{tab:decomp}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrrr}
+\toprule
+int4 & mean & diag & off & total \\
+\midrule
+RTN          & .010 & .018 & $-$.004 & .024 \\
++ bias corr. & .000 & .018 & $-$.004 & .014 \\
+kernel bal.  & .001 & .019 & $-$.007 & .013 \\
+both         & .000 & .019 & $-$.007 & .012 \\
+\bottomrule
+\end{tabular}}
+\vspace{4mm}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.67\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figs/edge_split.pdf}
+\caption{Exact split of the int4 output error (\cref{eq:split}) on validation patches. (a) Mean-square error relative
+to the float pre-activation variance, patch-mean term (solid) and detail term (light). (b) Error of kernel balancing
+relative to RTN, patches sorted into deciles by contrast.}\label{fig:edge}
+\end{minipage}
+\end{figure}
+
+\subsection{Outlier clipping}\label{sec:clipping}
+
+Fable 5.2's P4 result comes from the scales alone: exact rounding at its scales gives 69.94\%, and its kernel sums are
+not reduced. It clips less than MSE search (median scale ratios 0.95--0.98 vs.\ 0.80--0.92 in conv2--fc), yet MSE
+clipping gives only 64.6\%. Most of the gain is in conv2 (+8.8\pp; conv4 +2.8, conv1 and conv3 about $-2$ each), and
+random per-row scale factors in $[0.88, 1]$ already recover 5.7 of those 8.8\pp\ (66.1\% on average over 12 draws).
+Fable 5.2's assignment beats all 12 draws and 12 shuffles of its own ratios, but the best draw comes within 0.3\pp. With
+one run, the result shows that mild clipping helps this network, not that the LLM picked the right rows.
+
+\subsection{Why did the LLMs use these methods?}\label{sec:rules}
+
+\para{What the input allows.} In P1/P2 the LLM may change integer weights, scales and biases, but it sees no data and
+no BN statistics. Bias correction needs the input means $\mu_c$ of \cref{eq:shift}, so it would require guessing them.
+Scale changes need an error criterion that the LLM would have to evaluate by hand for every candidate scale. The kernel
+sum is the one quantity that predicts the output error without knowing the inputs, under the single assumption that
+inputs are smooth, and the P1/P2 format shows every residual $u - q$ next to its integer weight. Kernel balancing is
+therefore close to the cheapest correction that the input supports. Haiku 5.5 states the mean-shift argument of
+\cref{eq:shift} directly for the fc layer: its inputs ``are non-negative after ReLU and global average pooling, so the
+sum of rounding errors in each row acts as a systematic shift on the logits''.
+
+\para{Recall or derivation.} No LLM names SQuant, but Opus 5.5 places its rule in the literature, writing ``The idea
+follows the bias-correction and adaptive-rounding view of post-training quantization.'' Our runs therefore cannot tell
+whether the rule is derived from the weights or recalled and then recognized as applicable. A prompt that describes the
+setting without any weights would separate the two.
+
+\para{Known and declined.} In P3/P4 the Claude models list the corrections and decline them. Opus 5.5 writes ``Biases are fixed
+and there is no data, so I couldn't do bias correction, activation-aware rounding, or cross-layer equalization.''
+Sonnet 5.5 writes ``I didn't use bias correction, cross-layer equalization, or any rounding that cancels error across
+a row.'' Both treat plain rounding as an adequate answer when nothing says that it fails. GPT-6.2-Sol, given the same
+P4 prompt, does not: it balances the kernel sums at its own scales.
+
+\para{Why the Claude models did not correct the rounding in P3 and P4.} Among the Claude models, kernel balancing
+appears only when the LLM sees the RTN network and is told that it fails. Four differences between the prompts may
+explain this:
+\begin{itemize}
+\item \emph{Stated defect.} P1/P2 report that rounding lowers accuracy from 82.1\% to 60.4\%, which turns the task into
+the search for a defect. P3/P4 report only the float accuracy, and the Claude models treat plain rounding as the
+expected answer (Fable 5.2: ``I expect it to behave like a reasonable 4-bit per-channel post-training quantization'').
+\item \emph{Visible residual.} P1/P2 list every weight in units of the step next to its integer, so the rounding error
+$u - q$ can be read off and summed per kernel. In P3/P4 each residual first requires a division by a scale that the LLM
+chooses itself.
+\item \emph{Output volume.} P1/P2 accept sparse edits. P3/P4 require all 20k integer weights, so most of the output goes
+into writing integers.
+\item \emph{Reference rounding.} The RTN integers show what plain rounding produces and invite a comparison of integer
+and float sums, which is how Opus 5.5 and Sonnet 5.5 describe their P1 idea.
+\end{itemize}
+GPT-6.2-Sol overcomes all four in P4 at the price of 1.88M output tokens, so none of them is a hard barrier; they make
+the correction more expensive and less obvious. Fable 5.2 came close, writing that it was ``sometimes alternating
+direction within a row so the row sum would not drift one way''. A P3 prompt that states the RTN gap would test the
+first factor, and a P1 prompt with raw float weights the second.
+
+\input{sections/dwsep}
+\input{sections/hailo}
+
+% ============================================================================================ 7 LIMITATIONS
+\section{Limitations}\label{sec:limits}
+
+\para{Statistics.} Most LLM numbers come from one run of a particular LLM version. The 95\% interval of a single
+accuracy is about $\pm$0.9\pp, and single flips in conv1 or conv2 move accuracy by about 1\pp, so differences below
+about 1\pp\ are within noise. Repeats of the strongest configurations span 77.95--79.52\% (Opus 5.5, P2, three runs)
+and 70.90--78.09\% (GPT-6.2-Sol, P1, three runs), so a single run can be off by several points (\cref{app:repeats}).
+
+\para{Scope.} The networks are small by design (\cref{sec:intro}); whether the behavior holds when the weights no
+longer fit in one context is open. The depthwise-separable network has one LLM run and 42 dead channels, which the LLM
+used; a retrained network without them could change both the baselines and the LLM's answer. The Hailo experiment is
+one Opus run, scored in the compiler's emulator, not on a device. The P1/P2 format exposes the rounding residual, which
+hints at rounding-aware corrections, and without P3 runs for Sonnet 5.5, Haiku 5.5 and Fable 5.2 the effect of the BN
+statistics on their behavior is not isolated.
+
+\para{Execution.} The tool restriction rests on instructions, disabled tools and audited transcripts, and hidden
+reasoning is not visible. Some runs were interrupted and resumed (\cref{app:gpt}); the original Opus 5.5 P2 run
+re-emitted conv1 and conv2 edits written only in hidden reasoning (without them 69.58\%).
+
+\para{Proprietary APIs.} Midway through the experiments, API safety classifiers began to reject requests of a kind
+that had run before (P4 with Opus 5.5 and Sonnet 5.5 as subagents, a P3 rerun). We changed the harness and the prompt
+wording until they were accepted again, which is why P4 ran from the command line. Such invisible changes make research
+against proprietary APIs hard to reproduce.
+
+% ============================================================================================ 7 CONCLUSION
+\section{Conclusion}\label{sec:conclusion}
+
+\emph{Without tools, a frontier LLM can repair a quantized CNN by only reading its weights, nearly as well as methods
+that use calibration data.} Told that rounding fails, Claude and GPT models apply kernel balancing, the kernel step of
+SQuant, which removes most of the mean shift that rounding causes in every layer; the strongest, GPT-6.2-Sol, adds a
+bias correction from estimated activations and a new classifier rule and comes within 0.5\pp\ of AdaRound. When only
+asked to quantize, GPT-6.2-Sol alone corrects the rounding; the Claude models list the corrections but treat plain
+rounding as adequate, which points to the framing and the length of the task rather than missing knowledge
+(\cref{sec:rules}). LLM rules and classical statistics-based corrections are complementary, and our error model
+predicts where the rule stops working (depthwise-separable layers), not what a capable LLM does instead. The same rule carries over to a vendor-compiled archive, where it repairs the compiler's output without
+any data.
+
+Next steps are more repeated runs, the two prompt variants of \cref{sec:rules}, a prompt without weights (recall vs.\
+derivation), a small evaluation budget, larger networks and a compressed delivery format.
+
+\para{Code and data.} \url{https://github.com/urbste/weight-space-programming-ptq}.
+

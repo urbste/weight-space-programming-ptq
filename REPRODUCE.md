@@ -57,8 +57,13 @@ python llm/reference_methods.py     # exact kernel balancing and bias correction
 python llm/squant_ref.py            # SQuant-K / -C / -K+C -> results/squant.json
 python analysis/ptq_calibrated.py   # AdaRound and GPTQ, 1,024 calibration images (GPU) -> results/ptq_calibrated.json
 python analysis/analyze.py          # bit sweep, SNR, error decomposition, figures -> results/analysis.json, paper/figs/
-python analysis/edge_split.py       # patch-mean vs. detail error term -> results/edge_split.json, paper/figs/edge_split.svg
-typst compile paper/main.typ        # the paper
+python analysis/edge_split.py       # patch-mean vs. detail error term -> results/edge_split.json
+python analysis/simple_baselines.py # textbook PTQ baselines, random-flip controls, bootstrap CIs -> results/simple_baselines.json
+python analysis/recovery_runs.py    # per-layer accuracy of new P2 runs in runs/ -> results/layerwise_gpt.json
+python analysis/fig_architecture.py # paper/figs/architecture.pdf
+python analysis/paper_figs.py       # all data figures of the paper in one style -> paper/figs/*.pdf
+python analysis/make_tables.py      # main comparison table -> paper/tables/main.tex
+cd paper && latexmk -pdf main.tex   # the paper (LaTeX; the Typst version main.typ is kept for reference)
 ```
 
 Retraining changes the weights slightly (GPU non-determinism), so every downstream number moves a little. Keep the
@@ -86,6 +91,18 @@ interrupted, continue it with `SID=<session id> START=<next chunk>`; the session
 Output in `runs/<protocol>_<tag>/`: `task.txt` (the exact first message), `turnNN.txt` (one answer per turn),
 `reply.txt` (all chunk answers in order, the input to `score.py`) and `summary.txt`.
 
+### GPT models through the Codex CLI
+
+`llm/run_codex.sh` runs the same protocols on OpenAI GPT models with `codex exec`. It ignores the user
+configuration (no plugins, no MCP servers), switches off every tool feature including the code-mode host, so that a
+tool call fails closed, uses a read-only sandbox and an empty working directory, and logs every turn as JSONL.
+`llm/audit_codex.py` lists any tool call in those logs.
+
+```bash
+PROTOCOL=p2 MODEL=gpt-6.2-sol EFFORT=high ./llm/run_codex.sh
+python llm/score.py p2 runs/p2_gpt-6.2-sol_high/reply.txt
+```
+
 The exact task texts are `llm/prompts/int4.txt` (P1), `llm/layerwise/int4/task.txt` (P2),
 `llm/fp32_direct/task.txt` (P3) and `llm/fp32_bn/task.txt` (P4); the runner only replaces their "No tools" rule
 and their file-reading delivery instructions with message delivery. To use another client (the web app, the API),
@@ -105,3 +122,29 @@ answers into one text file, and score it with `llm/score.py`.
   Limitations). If that happens, the script stops with the error text; rerunning or changing `EFFORT` helped us.
 - **Hidden reasoning.** If an answer contains only reasoning and no `BEGIN CHUNK` block, ask the model in the same
   session (`claude -p --resume <session id>`) to re-emit the block and append it to `reply.txt`.
+
+## The Hailo archive experiment (Section 7)
+
+Needs the Hailo Dataflow Compiler (v5.5.0, `hailo_sdk_client`). We ran it in WSL Ubuntu in a venv `~/.venvs/hailo55`,
+on the CPU (`CUDA_VISIBLE_DEVICES=''`). All `hailo/*.py` scripts except `export_onnx.py` run inside that venv.
+
+```bash
+python hailo/export_onnx.py                                   # host: ONNX + NHWC data in hailo/work/
+python hailo/parse.py                                         # WSL: parsed HAR (BatchNorm folded)
+python hailo/quantize.py w4_o0 hailo/scripts/w4_o0.alls       # WSL: a8_w4, level 0 -> the network the LLM gets
+bash hailo/run_levels.sh                                      # WSL: levels 1-3 (reference)
+python hailo/baselines.py                                     # WSL: code-side baselines -> results/hailo_baselines.json
+python hailo/make_task.py                                     # WSL: llm/hailo/int4/{task.txt, chunk01-11.txt}
+PROTOCOL=p2hailo MODEL=claude-opus-5-5 EFFORT=high ./llm/run_cli.sh   # host
+python hailo/eval_har.py runs/p2hailo_opus-5-5_high           # WSL: score.json, edited.har, results/hailo_llm.json
+python hailo/compile_har.py runs/p2hailo_opus-5-5_high/edited.har runs/p2hailo_opus-5-5_high/edited.hef
+python hailo/level3_kb.py                                     # WSL: kernel balancing forced onto level-3 codes (post hoc)
+python hailo/shift.py                                         # WSL: corruption benchmark -> results/hailo_shift.json (post hoc, ~30 min)
+```
+
+`hailo/SCORE.md` is the score fixed before the run. `hailo/har_lib.py` explains how edits reach the emulator: the
+emulator re-rounds the float kernel of the optimized params with the stored steps (the stored integer codes are
+ignored), and it caches the built model until the inference context changes, so the cache is reset after each edit.
+The compiler builds the HEF from the translated (integer) params, which `Har.save` rewrites to match.
+`hailo/selftest_reply.py` and `hailo/selftest_compile.sh` check the scorer and the compile path with kernel balancing
+written as edit lines.

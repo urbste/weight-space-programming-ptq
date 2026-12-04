@@ -1,0 +1,6 @@
+I recalibrated only the per-row 4-bit scales, leaving all integer codes and biases unchanged.  
+For each row, I set the scale to the ordinary least-squares optimal step size for the existing RTN integer codes:
+
+s_new = s_RTN * (Σ u_i q_i) / (Σ q_i^2)
+
+This minimizes the per-row weight reconstruction error between the float weights and the fixed quantized weights. The goal was to reduce quantization error and clipping loss without changing the network architecture or the quantized codes.

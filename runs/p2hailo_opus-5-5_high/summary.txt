@@ -1,0 +1,22 @@
+**Summary**
+
+**Goal.** Repair a 4-bit (W4/A8) CIFAR-10 CNN without data and without running the network, editing only integer codes. Biases and steps stayed fixed.
+
+**Diagnosis.** Plain round-to-nearest gives each weight an error of up to ±0.5 step. Within a 3×3 kernel these errors usually don't cancel. The inputs to a kernel are strongly correlated spatially, and across channels for conv1's RGB input. So each kernel behaves roughly like its summed weight applied to a locally constant signal. The per-kernel summed error Σ(q−u) therefore acts as a systematic offset on each output channel. These offsets accumulate through the four conv layers and are a likely cause of the drop from 82% to 51%.
+
+**Method (conv1–conv4).** For every kernel I computed the error sum e = Σ(q−u) over its 9 taps and then:
+- If |e| was above about 0.5, I flipped the codes whose fractional part was closest to 0.5, in the direction that shrinks |e|. Each flip changes e by exactly ±1 and only costs about 0.5→0.5 in per-weight error. I repeated until |e| was at most about 0.5, choosing the option with the smaller residual on ties or near-ties.
+- Where weights were clipped (|u| beyond [−8, 7], e.g. ±8.85), I compensated with flips on the other taps, preferring neighbouring positions, while staying within [−8, 7].
+- conv4 feeds global average pooling, so its kernel error sums map almost directly onto the 48 pooled features. That makes balancing there especially relevant.
+
+This is in effect a data-free, error-sum-preserving form of adaptive rounding: each weight moves at most one code from its nearest value, and the low-frequency (DC) error of each kernel is pushed toward zero.
+
+**fc layer.** With 8-bit codes the per-weight error is small. For each logit row I computed the step-weighted error Σ(q−u)·step and made a few flips, 13 in total, to bring each row near zero. Inputs to fc are non-negative pooled activations, so this mainly reduces systematic per-class logit bias.
+
+**Not changed.** I left the biases alone. Correcting them properly would need activation means, which require data.
+
+**Caveats.**
+- I couldn't evaluate the network, so the accuracy gain is expected but unverified.
+- All arithmetic was done by hand over about 1,700 kernels, so a few individual edits may be off by one flip.
+- A few heavily clipped kernels could only be partly compensated.
+- Inputs are only approximately locally constant, so balancing the DC error removes the dominant error component but not all of it.
