@@ -1,0 +1,123 @@
+% preprint.sty -- arXiv preprint layout for this paper.
+% For a conference submission, replace \usepackage{preprint} by the venue's style file; the figures, colours and
+% macros below are kept in separate sections so they carry over.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{preprint}[2026/12/02 arXiv preprint style]
+
+% ------------------------------------------------------------------ page and fonts
+\RequirePackage[letterpaper, textwidth=6.0in, textheight=9.0in, top=1.0in, headsep=0.3in, footskip=0.4in]{geometry}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{newtxtext}
+\RequirePackage[varqu]{zi4}            % Inconsolata for code
+\RequirePackage{newtxmath}
+\RequirePackage{microtype}
+\RequirePackage{amsmath, bm}
+\RequirePackage[dvipsnames, svgnames, table]{xcolor}
+\RequirePackage{graphicx, booktabs, multirow, makecell, array, tabularx, colortbl}
+\RequirePackage{caption, subcaption}
+\RequirePackage{enumitem}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{pifont}
+\RequirePackage{tikz}
+\RequirePackage{fontawesome5}
+\usetikzlibrary{calc, positioning, arrows.meta, shadows, decorations.pathreplacing, shapes.misc, fit, backgrounds}
+\RequirePackage{pgfplots}
+\RequirePackage{listings}
+\RequirePackage[most]{tcolorbox}
+\lstset{basicstyle=\ttfamily\fontsize{6.1}{7.0}\selectfont, columns=fixed, keepspaces=true, showstringspaces=false,
+  breaklines=false, upquote=true, extendedchars=true, inputencoding=utf8}
+\newtcolorbox{promptbox}{colback=black!3, colframe=black!20, boxrule=0.4pt, arc=2pt, left=4pt, right=4pt,
+  top=3pt, bottom=3pt, width=\linewidth}
+\pgfplotsset{compat=1.18}
+\RequirePackage[numbers, sort&compress]{natbib}
+\RequirePackage[colorlinks=true, linkcolor=linkblue, citecolor=linkblue, urlcolor=linkblue, breaklinks=true,
+  pdfstartview=FitH]{hyperref}
+\RequirePackage[capitalize, noabbrev]{cleveref}
+
+% ------------------------------------------------------------------ colours (same palette as analysis/plotstyle.py)
+\definecolor{linkblue}{HTML}{1F4E9A}
+\definecolor{cfp}{HTML}{6E6E6E}
+\definecolor{crtn}{HTML}{C44E52}
+\definecolor{csimple}{HTML}{DD8452}
+\definecolor{ckb}{HTML}{2A9D8F}
+\definecolor{ccalib}{HTML}{8172B3}
+\definecolor{cclaude}{HTML}{1F5FBF}
+\definecolor{cgpt}{HTML}{3A923A}
+\definecolor{cdeepseek}{HTML}{B07AA1}
+\definecolor{cP12}{HTML}{1F5FBF}
+\definecolor{cP34}{HTML}{DD8452}
+\definecolor{cneg}{HTML}{4C72B0}
+\definecolor{cpos}{HTML}{C44E52}
+\definecolor{rowgray}{HTML}{F3F4F6}
+\definecolor{boxbg}{HTML}{F5F7FB}
+
+% ------------------------------------------------------------------ headings, captions, lists
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}[runin]{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.5em}{}[.]
+\titlespacing*{\section}{0pt}{1.6ex plus .5ex minus .2ex}{0.9ex}
+\titlespacing*{\subsection}{0pt}{1.3ex plus .4ex minus .2ex}{0.6ex}
+\titlespacing*{\subsubsection}{0pt}{1.0ex plus .3ex minus .2ex}{0.6em}
+\captionsetup{font=small, labelfont=bf, labelsep=period, skip=5pt}
+\captionsetup[table]{position=top, skip=4pt}
+\setlist{leftmargin=1.4em, itemsep=1pt, topsep=3pt}
+\setlength{\parskip}{0.35ex}
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{4.5pt}
+\newcommand{\para}[1]{\noindent\textbf{#1}\hspace{0.5em}}
+
+% ------------------------------------------------------------------ header and footer
+\newcommand{\preprintnote}{Preprint.}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\color{black!60}\shorttitle}
+\fancyhead[R]{\small\color{black!60}\preprintnote}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{black!25}\hrule width\headwidth height\headrulewidth}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ------------------------------------------------------------------ title block
+\def\shorttitle{}
+\newcommand{\setshorttitle}[1]{\def\shorttitle{#1}}
+\def\@affil{}
+\newcommand{\affiliation}[1]{\def\@affil{#1}}
+\def\@links{}
+\newcommand{\links}[1]{\def\@links{#1}}
+\renewcommand{\maketitle}{%
+  \thispagestyle{plain}%
+  \begin{center}
+    {\color{black!80}\rule{\textwidth}{1.2pt}}\par\vspace{0.9em}
+    {\LARGE\bfseries\@title\par}\vspace{0.75em}
+    {\color{black!80}\rule{\textwidth}{0.5pt}}\par\vspace{1.0em}
+    {\large\@author\par}\vspace{0.25em}
+    {\normalsize\color{black!70}\@affil\par}
+    \ifx\@links\@empty\else\vspace{0.5em}{\small\@links\par}\fi
+  \end{center}\vspace{0.6em}}
+\renewenvironment{abstract}{%
+  \begin{center}\begin{minipage}{0.9\textwidth}\small
+  \centerline{\normalsize\bfseries Abstract}\vspace{0.4em}}{\end{minipage}\end{center}\vspace{0.4em}}
+
+% ------------------------------------------------------------------ small helpers
+\newcommand{\rowsinput}[1]{\@@input #1 }  % expandable \input for rows inside a tabular
+\DeclareRobustCommand{\circled}[1]{\tikz[baseline=(c.base)]\node[circle, fill=black!70, text=white, inner sep=0.8pt,
+  font=\sffamily\fontsize{5.5}{5.5}\selectfont\bfseries] (c) {#1};}
+\newcommand{\up}[1]{\textcolor{ForestGreen!80!black}{#1}}
+\newcommand{\down}[1]{\textcolor{crtn}{#1}}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\pp}{\,pp}
+\newcommand{\ci}[2]{{\scriptsize\color{black!55}[#1,\,#2]}}
+
+\newenvironment{takeaway}{\begin{tikzpicture}\node[fill=boxbg, draw=linkblue!30, rounded corners=3pt, inner sep=6pt,
+  text width=\linewidth-12pt, align=left] \bgroup\small}{\egroup;\end{tikzpicture}}
+% float placement: let large tables sit at the top of a page or on a float page near their reference
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+
+\endinput

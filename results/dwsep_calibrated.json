@@ -1,0 +1,76 @@
+{
+ "n_calib": 1024,
+ "scales": "RTN per-row max",
+ "gptq": {
+  "test": 78.81,
+  "test_ci95": [
+   78.01,
+   79.6
+  ],
+  "codes_changed": 1683,
+  "structure": {
+   "dw_kernels_balanced": 0.881,
+   "pw_rows_balanced": 0.3478,
+   "stem_kernels_balanced": 0.7917,
+   "fc_rows_balanced": 0.2,
+   "edits": {
+    "stem": {
+     "codes": 136,
+     "scales": 0,
+     "biases": 0
+    },
+    "dw": {
+     "codes": 175,
+     "scales": 0,
+     "biases": 0
+    },
+    "pw": {
+     "codes": 1156,
+     "scales": 0,
+     "biases": 0
+    },
+    "fc": {
+     "codes": 216,
+     "scales": 0,
+     "biases": 0
+    }
+   }
+  }
+ },
+ "adaround": {
+  "test": 81.8,
+  "test_ci95": [
+   81.03,
+   82.54
+  ],
+  "codes_changed": 2341,
+  "structure": {
+   "dw_kernels_balanced": 0.6032,
+   "pw_rows_balanced": 0.3348,
+   "stem_kernels_balanced": 0.8889,
+   "fc_rows_balanced": 0.1,
+   "edits": {
+    "stem": {
+     "codes": 95,
+     "scales": 0,
+     "biases": 0
+    },
+    "dw": {
+     "codes": 216,
+     "scales": 0,
+     "biases": 0
+    },
+    "pw": {
+     "codes": 1826,
+     "scales": 0,
+     "biases": 0
+    },
+    "fc": {
+     "codes": 204,
+     "scales": 0,
+     "biases": 0
+    }
+   }
+  }
+ }
+}

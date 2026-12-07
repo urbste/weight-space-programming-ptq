@@ -89,10 +89,15 @@ def run(bits, **kw):
     return {"val": r["val"], "test": r["test"], "codes_changed": changed}
 
 
-out = {}
-for bits in (4, 3):
-    out[f"int{bits}"] = {"squant_K": run(bits, channel_step=False),
-                         "squant_KC": run(bits),
-                         "squant_C": run(bits, kernel_step=False)}
-    print(bits, out[f"int{bits}"])
-Path("results/squant.json").write_text(json.dumps(out, indent=1))
+def main():
+    out = {}
+    for bits in (4, 3):
+        out[f"int{bits}"] = {"squant_K": run(bits, channel_step=False),
+                             "squant_KC": run(bits),
+                             "squant_C": run(bits, kernel_step=False)}
+        print(bits, out[f"int{bits}"])
+    Path("results/squant.json").write_text(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    main()

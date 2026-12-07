@@ -1,0 +1,285 @@
+{
+ "severity": 3,
+ "methods": {
+  "float": {
+   "clean": 81.42,
+   "gaussian_noise": 33.46,
+   "gaussian_blur": 58.41,
+   "contrast": 58.89,
+   "brightness": 80.2,
+   "jpeg": 67.96,
+   "pixelate": 64.66,
+   "mean_shifted": 60.6,
+   "drop_vs_clean": 20.82,
+   "vs_opus_pooled": {
+    "diff_pp": 5.68,
+    "ci95": [
+     5.38,
+     5.98
+    ],
+    "mcnemar_p": 4.2e-295
+   },
+   "vs_kernel_balance_pooled": {
+    "diff_pp": 7.25,
+    "ci95": [
+     6.95,
+     7.54
+    ],
+    "mcnemar_p": 0.0
+   },
+   "vs_opus_per_set": {
+    "gaussian_noise": 4.76,
+    "gaussian_blur": 12.46,
+    "contrast": 8.54,
+    "brightness": 4.87,
+    "jpeg": 5.63,
+    "pixelate": -2.17
+   }
+  },
+  "hailo_o0": {
+   "clean": 50.13,
+   "gaussian_noise": 25.3,
+   "gaussian_blur": 37.14,
+   "contrast": 25.82,
+   "brightness": 49.94,
+   "jpeg": 36.55,
+   "pixelate": 32.76,
+   "mean_shifted": 34.59,
+   "drop_vs_clean": 15.54,
+   "vs_opus_pooled": {
+    "diff_pp": -20.33,
+    "ci95": [
+     -20.82,
+     -19.85
+    ],
+    "mcnemar_p": 0.0
+   },
+   "vs_kernel_balance_pooled": {
+    "diff_pp": -18.76,
+    "ci95": [
+     -19.22,
+     -18.28
+    ],
+    "mcnemar_p": 0.0
+   },
+   "vs_opus_per_set": {
+    "gaussian_noise": -3.4,
+    "gaussian_blur": -8.81,
+    "contrast": -24.53,
+    "brightness": -25.39,
+    "jpeg": -25.78,
+    "pixelate": -34.07
+   }
+  },
+  "kernel_balance": {
+   "clean": 77.6,
+   "gaussian_noise": 28.85,
+   "gaussian_blur": 42.12,
+   "contrast": 48.69,
+   "brightness": 74.76,
+   "jpeg": 58.51,
+   "pixelate": 67.13,
+   "mean_shifted": 53.34,
+   "drop_vs_clean": 24.26,
+   "vs_opus_pooled": {
+    "diff_pp": -1.57,
+    "ci95": [
+     -1.86,
+     -1.31
+    ],
+    "mcnemar_p": 1.87e-29
+   },
+   "vs_kernel_balance_pooled": {
+    "diff_pp": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "mcnemar_p": 1.0
+   },
+   "vs_opus_per_set": {
+    "gaussian_noise": 0.15,
+    "gaussian_blur": -3.83,
+    "contrast": -1.66,
+    "brightness": -0.57,
+    "jpeg": -3.82,
+    "pixelate": 0.3
+   }
+  },
+  "kernel_balance_bias_corr": {
+   "clean": 79.27,
+   "gaussian_noise": 29.22,
+   "gaussian_blur": 45.91,
+   "contrast": 51.51,
+   "brightness": 76.61,
+   "jpeg": 61.04,
+   "pixelate": 67.92,
+   "mean_shifted": 55.37,
+   "drop_vs_clean": 23.9,
+   "vs_opus_pooled": {
+    "diff_pp": 0.45,
+    "ci95": [
+     0.19,
+     0.72
+    ],
+    "mcnemar_p": 0.000658
+   },
+   "vs_kernel_balance_pooled": {
+    "diff_pp": 2.02,
+    "ci95": [
+     1.81,
+     2.24
+    ],
+    "mcnemar_p": 9.47e-72
+   },
+   "vs_opus_per_set": {
+    "gaussian_noise": 0.52,
+    "gaussian_blur": -0.04,
+    "contrast": 1.16,
+    "brightness": 1.28,
+    "jpeg": -1.29,
+    "pixelate": 1.09
+   }
+  },
+  "opus": {
+   "clean": 77.23,
+   "gaussian_noise": 28.7,
+   "gaussian_blur": 45.95,
+   "contrast": 50.35,
+   "brightness": 75.33,
+   "jpeg": 62.33,
+   "pixelate": 66.83,
+   "mean_shifted": 54.91,
+   "drop_vs_clean": 22.32,
+   "vs_opus_pooled": {
+    "diff_pp": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "mcnemar_p": 1.0
+   },
+   "vs_kernel_balance_pooled": {
+    "diff_pp": 1.57,
+    "ci95": [
+     1.31,
+     1.86
+    ],
+    "mcnemar_p": 1.87e-29
+   },
+   "vs_opus_per_set": {
+    "gaussian_noise": 0.0,
+    "gaussian_blur": 0.0,
+    "contrast": 0.0,
+    "brightness": 0.0,
+    "jpeg": 0.0,
+    "pixelate": 0.0
+   }
+  },
+  "hailo_o1": {
+   "clean": 72.17,
+   "gaussian_noise": 26.63,
+   "gaussian_blur": 51.93,
+   "contrast": 47.1,
+   "brightness": 70.86,
+   "jpeg": 58.95,
+   "pixelate": 55.51,
+   "mean_shifted": 51.83,
+   "drop_vs_clean": 20.34,
+   "vs_opus_pooled": {
+    "diff_pp": -3.08,
+    "ci95": [
+     -3.47,
+     -2.69
+    ],
+    "mcnemar_p": 9.18e-54
+   },
+   "vs_kernel_balance_pooled": {
+    "diff_pp": -1.51,
+    "ci95": [
+     -1.89,
+     -1.13
+    ],
+    "mcnemar_p": 1.67e-14
+   },
+   "vs_opus_per_set": {
+    "gaussian_noise": -2.07,
+    "gaussian_blur": 5.98,
+    "contrast": -3.25,
+    "brightness": -4.47,
+    "jpeg": -3.38,
+    "pixelate": -11.32
+   }
+  },
+  "hailo_o2": {
+   "clean": 79.76,
+   "gaussian_noise": 36.84,
+   "gaussian_blur": 55.37,
+   "contrast": 52.98,
+   "brightness": 78.31,
+   "jpeg": 66.68,
+   "pixelate": 64.53,
+   "mean_shifted": 59.12,
+   "drop_vs_clean": 20.64,
+   "vs_opus_pooled": {
+    "diff_pp": 4.2,
+    "ci95": [
+     3.89,
+     4.5
+    ],
+    "mcnemar_p": 8.41e-155
+   },
+   "vs_kernel_balance_pooled": {
+    "diff_pp": 5.78,
+    "ci95": [
+     5.45,
+     6.08
+    ],
+    "mcnemar_p": 4.83e-260
+   },
+   "vs_opus_per_set": {
+    "gaussian_noise": 8.14,
+    "gaussian_blur": 9.42,
+    "contrast": 2.63,
+    "brightness": 2.98,
+    "jpeg": 4.35,
+    "pixelate": -2.3
+   }
+  },
+  "hailo_o3": {
+   "clean": 80.5,
+   "gaussian_noise": 34.23,
+   "gaussian_blur": 57.41,
+   "contrast": 56.56,
+   "brightness": 78.95,
+   "jpeg": 67.2,
+   "pixelate": 63.23,
+   "mean_shifted": 59.6,
+   "drop_vs_clean": 20.9,
+   "vs_opus_pooled": {
+    "diff_pp": 4.68,
+    "ci95": [
+     4.35,
+     5.0
+    ],
+    "mcnemar_p": 2.01e-184
+   },
+   "vs_kernel_balance_pooled": {
+    "diff_pp": 6.25,
+    "ci95": [
+     5.93,
+     6.55
+    ],
+    "mcnemar_p": 1.5e-323
+   },
+   "vs_opus_per_set": {
+    "gaussian_noise": 5.53,
+    "gaussian_blur": 11.46,
+    "contrast": 6.21,
+    "brightness": 3.62,
+    "jpeg": 4.87,
+    "pixelate": -3.6
+   }
+  }
+ }
+}

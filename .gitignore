@@ -238,3 +238,20 @@ archive/
 hit_limit_shit.txt
 cleanup_old.sh
 paper/writing_rules.txt
+# LaTeX build files
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.out
+paper/*.synctex.gz
+paper/main.log
+runs_*.log
+
+# Hailo DFC work files (data copies, HARs)
+hailo/work/*.npy
+hailo/work/*.har
+hailo/work/*.log
+hailo/work/selftest/
+hailo/work/*.hef

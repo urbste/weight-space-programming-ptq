@@ -1,0 +1,3 @@
+I quantized the folded weights in all 19 chunks using one positive scale per output row and integer codes from −7 to 7. I preserved the architecture and float32 biases.
+
+I chose each scale to balance rounding error across the row against clipping a few large weights. Where nearby codes gave similar weight errors, I adjusted some choices to better preserve convolution kernel sums and reduce estimated shifts in the final logits. I used the supplied BatchNorm statistics to approximate activation magnitudes. The quantized accuracy remains unmeasured.

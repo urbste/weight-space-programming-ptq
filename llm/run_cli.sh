@@ -9,6 +9,7 @@
 #   p2  as p1, task message + 11 chunk messages, one edit block per chunk               (llm/layerwise/int4/)
 #   p3  float weights only, task message + 19 chunks, full int4 network                  (llm/fp32_direct/)
 #   p4  as p3 plus BatchNorm statistics                                                  (llm/fp32_bn/)
+#   p2hailo  P2 on the int4 network inside a Hailo HAR (hailo/make_task.py, hailo/SCORE.md)  (llm/hailo/int4/)
 #
 # All chunks go into ONE session (--session-id / --resume), so the model keeps everything it has seen.
 # The "No tools" rule and the file-reading delivery wording of the original task files are replaced by
@@ -31,11 +32,14 @@ case "$PROTOCOL" in
   p2) TASK=llm/layerwise/int4/task.txt; D=llm/layerwise/int4; N=11 ;;
   p3) TASK=llm/fp32_direct/task.txt;    D=llm/fp32_direct;    N=19 ;;
   p4) TASK=llm/fp32_bn/task.txt;        D=llm/fp32_bn;        N=19 ;;
+  p2hailo) TASK=llm/hailo/int4/task.txt; D=llm/hailo/int4;    N=11 ;;
   *) echo "unknown PROTOCOL $PROTOCOL"; exit 1 ;;
 esac
 OUT=runs/${PROTOCOL}_${TAG}
 mkdir -p "$OUT"
-CL=(timeout "$LIMIT" claude --model "$MODEL" --effort "$EFFORT" --tools "" --strict-mcp-config -p)
+CL=(timeout "$LIMIT" claude --model "$MODEL" --effort "$EFFORT" --tools "" --strict-mcp-config -p --output-format json)
+# use the user's own login, not the variables of a Claude session this script may be started from
+for v in $(env | grep -oE '^(CLAUDE[A-Z_]*|ANTHROPIC[A-Z_]*)='); do unset "${v%=}"; done
 echo "protocol $PROTOCOL  model $MODEL  effort $EFFORT  session $SID  -> $OUT"
 
 # the exact first message
@@ -50,7 +54,7 @@ if proto == "p1":
     sys.exit()
 t = t.split("\nDELIVERY IN CHUNKS")[0] + "\n"
 what = ("the edit lines for the rows of that chunk (nothing between the two lines if you make no edits)"
-        if proto == "p2" else "the ROW lines for ALL rows of that chunk")
+        if proto.startswith("p2") else "the ROW lines for ALL rows of that chunk")
 t += f"""DELIVERY IN CHUNKS
 The weight dump is delivered in {n} messages, one chunk per message, after this one. For EACH chunk message, write
 {what} as plain text between a line "BEGIN CHUNK <k>" and a line "END CHUNK <k>", and nothing else. You may use
@@ -63,13 +67,16 @@ PY
 turn() {  # turn <label> <logfile> <message file> <--session-id|--resume>   (message goes in on stdin)
   local label="$1" file="$2" msg="$3" mode="$4"
   echo "== $label"
-  if ! "${CL[@]}" "$mode" "$SID" < "$msg" > "$file"; then
-    echo "!! $label failed or timed out (limit ${LIMIT}s):"; head -c 1500 "$file"; echo; exit 1
+  local js="${file%.txt}.json"
+  if ! "${CL[@]}" "$mode" "$SID" < "$msg" > "$js"; then
+    echo "!! $label failed or timed out (limit ${LIMIT}s):"; head -c 1500 "$js"; echo; exit 1
   fi
-  [ -s "$file" ] || { echo "!! $label returned nothing"; exit 1; }
+  python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); open(sys.argv[2],'w',encoding='utf-8').write(d.get('result') or '')" "$js" "$file"
+  [ -s "$file" ] || { echo "!! $label returned nothing"; head -c 1500 "$js"; exit 1; }
   if head -c 300 "$file" | grep -q '^API Error'; then echo "!! $label: API error:"; head -c 1500 "$file"; echo; exit 1; fi
 }
 
+echo "session $SID" > "$OUT/session.txt"
 if [ "$START" -le 1 ]; then
   turn "task" "$OUT/turn00.txt" "$OUT/task.txt" --session-id
   cat "$OUT/turn00.txt"
@@ -89,5 +96,5 @@ if [ "$N" -gt 0 ]; then
   turn "summary" "$OUT/summary.txt" "$OUT/summary_prompt.txt" --resume
 fi
 [ -f "$OUT/summary.txt" ] && cat "$OUT/summary.txt"
-echo "session $SID" > "$OUT/session.txt"
+python llm/audit_cli.py "$OUT"
 echo "done. score: python llm/score.py $PROTOCOL $OUT/reply.txt"

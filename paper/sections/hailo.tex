@@ -1,0 +1,79 @@
+% ============================================================================================ 7 VENDOR-QUANTIZED NETWORK
+\section{A vendor-quantized network: repairing a Hailo archive}\label{sec:hailo}
+
+All experiments so far start from our own per-row RTN. On a neural accelerator, a vendor compiler quantizes the
+network instead, with its own scaling, clipping and number format, so the same checkpoint reaches different accuracy
+on different toolchains \citep{dhahri2025quanttrim}. The result is a vendor archive, and that archive is often all a
+deployment team has: the compiler's data-driven levels need calibration and training images, and the quantized
+codes cannot be retrained without them. A repair that works on the archive alone, with no data, therefore applies
+exactly where the other tools stop. We quantized SmallCNN
+with the Hailo Dataflow Compiler (v5.5.0, target Hailo-10H) at 8-bit activations and 4-bit conv weights
+(\texttt{a8\_w4}), optimization level 0, with the 1,024 calibration images of \cref{sec:baseline}. The compiler keeps
+the classifier at 8 bits. The emulated integer network scores 50.13\% (float 81.42\%). With 8-bit weights the same
+compiler gives 81.45\%, so the loss is the 4-bit weight rounding.
+
+\para{The grid.} The chip multiplies 8-bit activation codes by integer weights and sums them in one accumulator per
+output row. The weight from input channel $c$ to row $r$ therefore has the step $A_r/a_c$, the accumulator scale of
+the row over the activation scale of the channel. The step differs between input channels of a row, depends on the
+calibration ranges, and clips 109 of the 19,800 conv weights. Codes lie in $[-8,7]$. Level 0 rounds every weight to
+the nearest code at these steps. All nine weights of a 3$\times$3 kernel still share one step, so kernel balancing
+applies unchanged.
+
+\para{Task.} The model gets the archive (HAR) as text in the P2 framing: the graph, and per row the float bias, the
+step of every input channel, the float weights in units of their step and the integer codes, in 11 chunks. It is
+told that the float network scores 82.14\% and the 4-bit network 50.68\% on the validation split. It may change codes
+and biases. The steps are fixed, since they define the chip's integer formats. We left out the per-layer
+calibration statistics the HAR also stores (activation means and ranges), which P2 does not provide. Edits are
+written back into the HAR and scored in the compiler's emulator. We checked that the emulator re-rounds with the
+stored steps, so it runs exactly the edited codes. The edited HAR compiles to a HEF that carries the new codes; we have
+no device to run it on. The outcome rules were fixed before the run (\texttt{hailo/SCORE.md}): (A)~at least 90\% of
+the 2,200 conv kernels balanced and a significant gain over level 0 (McNemar $p < 0.01$); (B)~a significant gain by
+other means; (C)~no significant gain.
+
+\begin{table}[!tbp]
+\centering
+\caption{Int4 SmallCNN inside a Hailo archive (emulator, float 81.42\%). Code-side methods keep the compiler's
+level-0 steps, the grid the LLM edits. The compiler's levels 1--3 re-quantize with data. Balanced: fraction of
+conv 3$\times$3 kernels with $|\sum e| \le \frac12$ at the archive's steps.}\label{tab:hailo}
+\small
+\begin{tabular}{@{}llrc@{}}
+\toprule
+Method & Data & Test \% & kernels bal. \\
+\midrule
+Hailo level 0 (given) & calib.\ ranges & 50.13 \ci{49.2}{51.1} & 0.41 \\
+kernel balancing on the level-0 grid & none & 77.60 \ci{76.8}{78.4} & 1.00 \\
+bias correction from HAR statistics & HAR stats & 73.13 \ci{72.2}{74.0} & 0.41 \\
+kernel balancing + that bias correction & HAR stats & 79.27 \ci{78.5}{80.0} & 1.00 \\
+\midrule
+Hailo level 1 (bias correction) & 64 images & 72.17 \ci{71.3}{73.1} & -- \\
+Hailo level 2 (QAT fine-tuning) & 1k train & 79.76 \ci{79.0}{80.5} & -- \\
+Hailo level 3 (AdaRound) & 1k train & 80.50 \ci{79.7}{81.3} & -- \\
+\midrule
+Opus 5.5, P2 on the HAR (by hand) & none & \best{77.23} \ci{76.4}{78.0} & 0.95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{One run.} We ran Opus 5.5 once at effort high, the setting of its SmallCNN P2 runs. It answered every chunk
+with 1,509 valid single-code edits, no tool calls and 384k output tokens. It changed no bias and wrote that ``correcting
+them properly would need activation means, which require data.'' The pre-registered outcome is \textbf{A}: 0.95 of
+the kernels are balanced (0.88--0.97 per layer), and accuracy rises from 50.13\% to \textbf{77.23\%} ($+27.1$\pp,
+95\% CI [26.0, 28.2]). This is level with exact kernel balancing on the same grid ($-0.37$\pp, $p = 0.25$) and
+5.1\pp\ above the compiler's own bias correction with 64 images ($p < 10^{-30}$). It stays 2.5\pp\ and 3.3\pp\ below
+the compiler's fine-tuning and AdaRound with 1,024 images. It moved every code by at most one step except two in
+clipped conv4 kernels, where it compensated the clipped taps with the other weights of the kernel, as its summary
+states. Adding bias correction from the withheld HAR statistics in code gives 78.61\%.
+
+The rule Opus found on our RTN network carries over unchanged to a vendor format with per-channel activation scales
+and an asymmetric code range, and it repairs the compiler's level-0 output as well as the exact algorithm without data.
+The gap to the compiler's data-driven levels is the gap between kernel balancing and calibrated methods that we saw on
+SmallCNN. The two do not stack: AdaRound's level-3 codes balance only 37\% of the kernels against the original
+float weights, and forcing kernel balancing onto them costs 5.0\pp\ (80.50\% to 75.49\%, \texttt{hailo/level3\_kb.py}).
+A data-free repair is also not more robust to distribution shift. On six CIFAR-10-C-style corruptions of the test
+set (severity 3, calibration on clean images; \texttt{hailo/shift.py}, not pre-registered), the compiler's levels 2
+and 3 lose 20.6 and 20.9\pp\ on average, as much as the float network (20.8\pp), while Opus's network loses 22.3\pp\
+and exact kernel balancing 24.3\pp. The gap to level 3 widens from 3.3 to 4.7\pp. Opus's network does hold up better
+than exact kernel balancing under shift (+1.6\pp\ pooled, $p < 10^{-28}$, against $-0.4\pp$ on clean images).
+The model did not have to infer the chip's arithmetic: the task states how activation and accumulator
+scales define the steps. What it supplied is the rule and its application at 2,200 kernels with different steps,
+including the clipped ones. This is a single run on one network and one compiler.

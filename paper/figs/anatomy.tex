@@ -1,0 +1,100 @@
+% Figure: the pieces of the task, the edit language and the scoring path. \input from sections/body.tex.
+% Kernel values are conv2 row 3, input channel 0 of the int4 dump (llm/layerwise/int4/chunk02.txt).
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize, >={Stealth[length=2mm]},
+  card/.style={draw=black!18, rounded corners=3pt, fill=white, drop shadow={opacity=0.12, shadow xshift=0.4mm, shadow yshift=-0.4mm}},
+  lab/.style={font=\sffamily\scriptsize\bfseries, text=black!75, anchor=north west},
+  note/.style={font=\sffamily\fontsize{5.6}{6.8}\selectfont, text=black!70, align=left},
+  code/.style={font=\ttfamily\fontsize{5.7}{7.4}\selectfont, align=left, anchor=north west, inner sep=0pt},
+  stage/.style={draw=black!25, rounded corners=2pt, fill=boxbg, minimum width=3.7cm, minimum height=0.62cm,
+               align=center, font=\sffamily\fontsize{5.8}{7}\selectfont, text=black!80},
+  flow/.style={->, line width=0.7pt, draw=black!50},
+]
+\def\H{4.55}
+% ===================================================================== (a) pieces and names
+\node[card, minimum width=7.55cm, minimum height=\H cm, anchor=north west] (A) at (0,0) {};
+\node[lab] at ($(A.north west)+(0.15,-0.12)$) {(a) The pieces and their names};
+% layer: a stack of rows
+\foreach \i in {4,3,2,1} {
+  \fill[cfp!12, draw=cfp!55, line width=0.3pt] (0.35+0.08*\i,-0.8-0.08*\i) rectangle ++(0.5,-1.55);
+}
+\fill[cclaude!18, draw=cclaude!80, line width=0.5pt] (0.35,-0.8) rectangle ++(0.5,-1.55);
+\node[note, text=cclaude, anchor=south] at (0.6,-0.78) {row $r$};
+\node[note, anchor=north, align=center] at (0.75,-2.72) {\textbf{layer} conv2\\[-1pt]16 rows};
+% row: one kernel per input channel
+\draw[cclaude!60, line width=0.4pt, densely dotted] (0.85,-0.8) -- (1.55,-1.2);
+\draw[cclaude!60, line width=0.4pt, densely dotted] (0.85,-2.35) -- (1.55,-1.56);
+\def\kx{5.6}\def\ky{-0.75}\def\cs{0.5}
+\draw[cclaude!60, line width=0.4pt, densely dotted] (1.91,-1.2) -- (\kx,\ky);
+\draw[cclaude!60, line width=0.4pt, densely dotted] (1.91,-1.56) -- (\kx,\ky-3*\cs);
+\foreach \c in {0,...,7} {
+  \pgfmathsetmacro{\x}{1.55+0.43*\c}
+  \ifnum\c=0 \def\fc{cclaude!25}\def\dc{cclaude!85}\else\def\fc{black!6}\def\dc{black!35}\fi
+  \draw[\dc, fill=\fc, line width=0.35pt] (\x,-1.2) rectangle ++(0.36,-0.36);
+  \foreach \k in {1,2} {
+    \draw[white, line width=0.3pt] (\x+0.12*\k,-1.2) -- ++(0,-0.36);
+    \draw[white, line width=0.3pt] (\x,-1.2-0.12*\k) -- ++(0.36,0);
+  }
+  \node[font=\sffamily\fontsize{4.6}{5}\selectfont, text=black!55, fill=white, inner sep=0.6pt] at (\x+0.18,-1.68) {c\c};
+}
+\draw[decorate, decoration={brace, amplitude=3pt, mirror}, black!45] (1.55,-1.82) -- (4.92,-1.82);
+\node[note, anchor=north, align=center] at (3.235,-1.95)
+  {\textbf{row} $r$: one output channel,\\[-1pt] one kernel per input channel $c$,\\[-1pt]
+   one step $s_r$, one bias $b_r$};
+% kernel zoom
+\foreach \u/\q/\e [count=\i from 0] in
+  {0.83/1/0.17, 0.05/0/-0.05, 0.32/0/-0.32, 1.02/1/-0.02, 0.85/1/0.15, -0.46/0/0.46, -1.87/-2/-0.13, 2.70/3/0.30, -0.34/0/0.34} {
+  \pgfmathtruncatemacro{\r}{\i/3}\pgfmathtruncatemacro{\cc}{mod(\i,3)}
+  \pgfmathsetmacro{\mag}{min(100,abs(\e)*150)}
+  \ifdim \e pt<0pt \def\hue{cneg}\else\def\hue{cpos}\fi
+  \fill[\hue!\mag!white] (\kx+\cc*\cs,\ky-\r*\cs) rectangle ++(\cs,-\cs);
+  \node[font=\sffamily\fontsize{6.4}{7}\selectfont\bfseries] at (\kx+\cc*\cs+\cs/2,\ky-\r*\cs-\cs/2+0.07) {\q};
+  \node[font=\sffamily\fontsize{4.3}{5}\selectfont, text=black!60] at (\kx+\cc*\cs+\cs/2,\ky-\r*\cs-\cs/2-0.14) {\u};
+}
+\foreach \k in {1,2} {
+  \draw[white, line width=0.7pt] (\kx+\k*\cs,\ky) -- ++(0,-3*\cs);
+  \draw[white, line width=0.7pt] (\kx,\ky-\k*\cs) -- ++(3*\cs,0);
+}
+\draw[black!35, line width=0.4pt] (\kx,\ky) rectangle ++(3*\cs,-3*\cs);
+\draw[black!85, line width=0.9pt] (\kx+2*\cs,\ky-\cs) rectangle ++(\cs,-\cs);
+\node[note, anchor=south, align=center] at (\kx+1.5*\cs,\ky+0.02) {\textbf{kernel} $(r,c)$};
+\node[note, anchor=north, align=center] at (\kx+1.5*\cs,\ky-3*\cs-0.05)
+  {big: $q$,\; small: $u$\\[-1pt] colour: $e = q - u$};
+% definitions
+\draw[black!12] (0.2,-3.32) -- (7.35,-3.32);
+\node[note, anchor=north west, align=left] at (0.2,-3.42) {%
+  \begin{tabular}{@{}l@{\;\;}l@{\hspace{5mm}}l@{\;\;}l@{}}
+  $u = w/s_r$ & float weight in steps & $e = q - u$ & rounding error, $|e| \le \frac12$\\[1pt]
+  $q = \mathrm{round}(u)$ & integer weight, $|q| \le 7$ & $E = \sum_{k=1}^{9} e_k$ & \textbf{kernel sum}, here $+0.90$
+  \end{tabular}};
+% ===================================================================== (b) the answer
+\node[card, minimum width=4.95cm, minimum height=\H cm, anchor=north west] (B) at (7.85,0) {};
+\node[lab] at ($(B.north west)+(0.15,-0.12)$) {(b) What the LLM may write};
+\node[anchor=north west, inner sep=0pt] at (8.05,-0.55) {%
+  \fontsize{5.7}{7.6}\selectfont
+  \begin{tabular}{@{}l@{\hspace{2.5mm}}l@{}}
+  \ttfamily\textcolor{black!45}{BEGIN} & \\
+  \ttfamily\textcolor{cclaude}{\textbf{Q}} conv2 3 0 5 \textbf{-1} & \sffamily\textcolor{black!65}{one integer} \\
+  \ttfamily\textcolor{cclaude}{\textbf{K}} conv2 3 0 1 0 0 1 1 -1 -2 3 0 & \sffamily\textcolor{black!65}{one kernel} \\
+  \ttfamily\textcolor{cclaude}{\textbf{S}} conv2 3 0.0612 & \sffamily\textcolor{black!65}{row step $s_r$} \\
+  \ttfamily\textcolor{cclaude}{\textbf{B}} conv2 3 -0.0310 & \sffamily\textcolor{black!65}{row bias $b_r$} \\
+  \ttfamily\textcolor{black!45}{END} &
+  \end{tabular}};
+\draw[black!15] (8.05,-2.42) -- (12.65,-2.42);
+\node[note, anchor=north west, text width=4.55cm] at (8.0,-2.5) {%
+  P1/P2: sparse edits (Q, K, R for an fc row, S, B); anything not edited keeps its RTN value.
+  P3/P4: one line per row,\\
+  \texttt{\fontsize{5.6}{6.8}\selectfont ROW conv2 3 SCALE 0.0612 Q <72 codes>}.\\[2pt]
+  \textbf{Example.} \texttt{Q conv2 3 0 5 -1} rounds the boxed weight down ($q$: $0\to-1$, $e$: $+0.46\to-0.54$),
+  so $E$: $+0.90 \to \mathbf{-0.10}$, and the kernel is balanced.};
+% ===================================================================== (c) scoring
+\node[card, minimum width=4.05cm, minimum height=\H cm, anchor=north west] (C) at (13.0,0) {};
+\node[lab] at ($(C.north west)+(0.15,-0.12)$) {(c) How an answer is scored};
+\node[stage] (s1) at (15.025,-0.85) {reply text \quad\textcolor{black!50}{(visible answer only)}};
+\node[stage] (s2) at (15.025,-1.75) {strict parser\\[-1pt]\textcolor{black!55}{invalid lines skipped and counted}};
+\node[stage] (s3) at (15.025,-2.65) {int4 network $(s', q', b')$, $q'\in[-7,7]$};
+\node[stage, fill=cgpt!10, draw=cgpt!45] (s4) at (15.025,-3.65) {CIFAR-10 test, 10k images\\[-1pt]
+  \textcolor{black!60}{accuracy, 95\% CI, paired tests}};
+\draw[flow] (s1) -- (s2); \draw[flow] (s2) -- (s3); \draw[flow] (s3) -- (s4);
+\node[note, anchor=north, align=center] at (15.025,-4.02) {+ structure $S$: share of kernels with $|E|\le\frac12$};
+\end{tikzpicture}

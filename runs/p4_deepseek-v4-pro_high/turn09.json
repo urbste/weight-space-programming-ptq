@@ -1,0 +1,18 @@
+{
+ "usage": {
+  "prompt_tokens": 64346,
+  "completion_tokens": 31323,
+  "total_tokens": 95669,
+  "prompt_tokens_details": {
+   "cached_tokens": 56576
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 28953
+  },
+  "prompt_cache_hit_tokens": 56576,
+  "prompt_cache_miss_tokens": 7770
+ },
+ "finish_reason": "stop",
+ "tool_calls": 0,
+ "seconds": 157
+}

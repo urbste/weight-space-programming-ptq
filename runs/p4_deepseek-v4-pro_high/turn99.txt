@@ -1,0 +1,4 @@
+I quantized every conv and fc output row independently to 4-bit codes in `[-7, 7]`, using one positive `SCALE` per row.  
+For each row I examined the folded float weights and chose a scale that approximately balances the largest magnitudes against quantization error; codes were rounded from `w / scale` and clipped to the valid range.  
+All original float biases were left unchanged, and the network architecture was not modified.  
+This per-row approach preserves much more of the weight dynamic range than a single global scale would.

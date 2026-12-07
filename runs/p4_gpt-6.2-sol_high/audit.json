@@ -1,0 +1,98 @@
+{
+ "turns": 21,
+ "tool_calls": 0,
+ "tools": [],
+ "item_types": {
+  "error": 20,
+  "agent_message": 20
+ },
+ "errors": [
+  {
+   "turn": "turn00",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn01",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn02",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn03",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn04",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn05",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn06",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn07",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn08",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn09",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn10",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn11",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn12",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn13",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn15",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn16",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn17",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn18",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn19",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  },
+  {
+   "turn": "turn99",
+   "message": "Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."
+  }
+ ],
+ "usage": {
+  "input_tokens": 22690983,
+  "cached_input_tokens": 18281472,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 1880563,
+  "reasoning_output_tokens": 1418369
+ }
+}

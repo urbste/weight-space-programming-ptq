@@ -1,0 +1,192 @@
+\section{Input format and protocol}\label{app:protocol}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/architecture.pdf}
+\caption{\net. One CIFAR-10 test image per class. The highlighted one is passed through the float network. Each
+stack shows the first five channels after ReLU (and pooling), the bar the 48 pooled features, and the bars at the
+right the ten logits.}\label{fig:arch}
+\end{figure}
+
+
+P1/P2 input (excerpt, int4):
+\begin{center}
+\begin{minipage}{0.92\linewidth}
+\begin{lstlisting}
+conv1 r0 scale 0.0635392 bias 0.3771
+conv1 r0 u  c0: 3.83 -1.47 0.37 -4.49 2.26 -0.49 0.82 ...
+conv1 r0 q  c0: 4 -1 0 -4 2 0 1 -1 -1 | c1: 0 0 0 -7 ...
+\end{lstlisting}
+\end{minipage}
+\end{center}
+Edit language: \texttt{Q <layer> <row> <in\_ch> <pos> <code>}, \texttt{K <layer> <row> <in\_ch> <9 codes>},
+\texttt{R fc <row> <48 codes>}, \texttt{S <layer> <row> <scale>}, \texttt{B <layer> <row> <bias>}. P2 instruction:
+``In EACH response read exactly one chunk file, write the edit lines for its rows between \texttt{BEGIN CHUNK k} and
+\texttt{END CHUNK k}, then read the next chunk.'' P3/P4 answer: \texttt{ROW <layer> <r> SCALE <s> Q <codes>}. Tool
+rule (P1--P3): ``The only tool you may call is the file-reading tool, and only on this single file. [...] no terminal,
+no code execution, no Python, no calculator, no file writing, no web, no subagents.''
+
+\section{Input variance and the two error terms}\label{app:rho}
+
+In \cref{eq:equicorr}, $\sigma^2$ is the variance of a single input across patches, measured from the channel mean
+$\mu_c$, not the within-patch deviation $d_k$ of \cref{eq:split}. The two are linked by $\rho$. The patch mean has
+variance $\operatorname{Var}(\bar x) = \sigma^2 (1 + 8 \rho)/9$ and each deviation $\mathbb{E}[d_k^2] = \sigma^2 \cdot
+8(1 - \rho)/9$. Hence $\rho$ sets how much of the input variation reaches the kernel-sum term of \cref{eq:split} and
+how much reaches the detail term.
+
+\section{Baseline details}\label{app:baselines}
+
+All baselines quantize weights only, symmetric, one scale per output row (except per-tensor RTN), with biases and
+activations in float, exactly like the LLM networks. They are implemented in \texttt{analysis/simple\_baselines.py}.
+
+\para{MSE clipping.} For every row we search the clipping ratio $\alpha \in [0.5, 1]$ (201 grid points) of the
+scale $s = \alpha \max_j |w_j| / 7$ that minimizes $\sum_j (w_j - s\, q_j)^2$, then round to nearest.
+
+\para{Bias correction from BatchNorm statistics.} Following DFQ~\citep{nagel2019}, the pre-activation of channel $c$ of
+a folded conv layer is modeled as $\mathcal{N}(\beta_c, \gamma_c^2)$, so the mean of its ReLU output is the clipped
+Gaussian mean $\beta_c \Phi(\beta_c/|\gamma_c|) + |\gamma_c| \phi(\beta_c/|\gamma_c|)$. Max-pooling is ignored and the
+normalized image has mean zero. The bias of every layer is then corrected by $-\sum_c (\sum_k \Delta W_{ock}) \mu_c$
+(\cref{eq:shift}). No image is used.
+
+\para{DFQ.} Cross-layer equalization rescales output channel $i$ of conv$_\ell$ and input channel $i$ of the next
+layer by $s_i = \sqrt{r^{(1)}_i r^{(2)}_i} / r^{(2)}_i$, with $r^{(1)}_i$, $r^{(2)}_i$ the largest absolute weight of the
+channel in the two layers, for the pairs conv1--conv2, conv2--conv3, conv3--conv4 and conv4--fc (ReLU, max- and
+average-pooling commute with positive per-channel scaling), iterated 20 times. The BN statistics are rescaled with the
+channels, then per-row RTN and the bias correction above are applied.
+
+\para{Controls.} \emph{Random near-tie flips} re-round, per layer, as many weights as the LLM changed in that layer,
+drawn uniformly among weights whose rounding error satisfies $|e| \ge \tau$, with $\tau$ the 10th percentile of $|e|$
+over the weights that exact kernel balancing changes, so the flips are as cheap as the balancing flips but ignore
+the kernel sum. \emph{Random-choice kernel balancing} enforces $|E| \le 1/2$ in every kernel like exact kernel
+balancing but flips a random weight whose error has the sign of $E$ instead of the cheapest one.
+
+\para{Statistics.} Confidence intervals are percentile intervals of 2,000 bootstrap resamples of the 10,000 test
+images. Paired comparisons resample the per-image correctness difference and report an exact two-sided McNemar test.
+
+\section{Token usage and cost}\label{app:tokens}
+
+\Cref{tab:cost} lists the approximate price of the Claude runs. We used a subscription, so these are estimates based on
+the number of tokens. The two best Claude runs differ in price per gain. Fable 5.2 in P4 wrote 272k output tokens over
+21 responses, about 90\% of them hidden reasoning, and read 4.2M input tokens, almost all from the prompt cache; at
+\$24.7 (\$10.9 output, \$13.2 cache writes) it gains 9.6\pp. Opus 5.5 in P2 wrote 447k output tokens over 15 responses
+with a context of up to 677k tokens; at about \$13 it gains 17.6\pp. The P1 run of Opus 5.5 wrote 134k output tokens
+for 3.7\pp.
+
+\begin{table}[h]
+\centering
+\caption{Output tokens and cost of the Claude runs at list API prices per 1M tokens (input/output): Opus 5.5
+\$4/\$20, Sonnet 5.5 \$2/\$10, Haiku 5.5 \$0.50/\$2.50 (context above 100k), Fable 5.2 \$8/\$40; cache writes cost
+1.25$\times$ and cache reads 0.05$\times$ the input price. P3 and P4 from the logged usage of all API calls.
+$^a$Estimated from logged output tokens and maximum context, assuming linear context growth.}\label{tab:cost}
+\small
+\begin{tabular}{lrr}
+\toprule
+Protocol & Output tokens & USD \\
+\midrule
+P1 whole network  & 178k   & 5$^a$ \\
+P2 layer by layer & 525k   & 15$^a$ \\
+P3 float only     & 235k   & 7 \\
+P4 float + BN     & 2,642k & 53 \\
+\midrule
+Total             & 3,580k & 81 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{Input encoding.} The int4 payload is 161k characters. Kernel balancing needs only the integer weight and a
+coarse residual. Running it on the residual quantized to three levels per step gives 78.68\%, and on its sign alone
+66.45\%. A packed encoding would need a quarter of the characters; we kept the neutral format, since a compressed one
+would hint at the method.
+
+
+\begin{table}[h]
+\centering
+\caption{Responses, output tokens and maximum context per Claude run. Not listed: the P4 runs of Opus 5.5, Sonnet 5.5
+and Haiku 5.5, which together wrote 2,370k output tokens.}\label{tab:tokens}
+\begin{tabular}{lrrr}
+\toprule
+Run (int4) & Responses & Output & Max.\ context \\
+\midrule
+Opus 5.5 P1   & 9  & 134k & 239k \\
+Sonnet 5.5 P1 & 6  & 11k  & 239k \\
+Haiku 5.5 P1  & 15 & 33k  & 238k \\
+Opus 5.5 P2   & 15 & 447k & 677k \\
+Sonnet 5.5 P2 & 13 & 2k   & 238k \\
+Haiku 5.5 P2  & 13 & 74k  & 260k \\
+Opus 5.5 P3   & 22 & 235k & -- \\
+Fable 5.2 P4  & 21 & 272k & 409k \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\input{sections/appendix_gpt}
+
+\section{Repeat runs and thinking effort}\label{app:repeats}
+
+\Cref{tab:repeats} lists every run of the configurations we repeated. Two Opus 5.5 P2 repeats from the command line
+reach 78.82\% and 79.52\%, so the original 77.95\% was the lowest of three (mean 78.76\%); all three balance the kernels
+of every conv layer. An Opus 5.5 P1 repeat at effort \texttt{high} extends kernel balancing to conv2 and the fc row sums
+and reaches 68.99\% (64.07\% in the original run), but again leaves conv3 and conv4 as ``too many to work through by
+hand here''. The three GPT-6.2-Sol P1 runs give 78.09\%, 77.19\% and 70.90\% (mean 75.39\%). All three use kernel
+balancing. The weakest logged only 1.3k reasoning tokens against 43k and 46k, with the same model, prompt and effort
+setting; its event log, however, shows a second request over the cached prompt, so reasoning from an interrupted first
+request may be uncounted, and we do not read the token count as the cause. \RepeatsXhigh
+
+\begin{table}[h]
+\centering
+\caption{Repeated runs. Thinking: hidden reasoning tokens of the run.}\label{tab:repeats}
+\small
+\input{tables/repeats.tex}
+\end{table}
+
+\clearpage
+\section{Task descriptions}\label{app:prompts}
+
+\subsection{P1, int4}\label{app:prompt-p1}
+\Cref{fig:prompt-p1} reproduces the P1 task description at int4 verbatim, followed by the start of the network dump.
+The P2 description is the same with the chunk instructions added. P3 and P4 replace the RTN part with the float
+weights and the \texttt{ROW} answer format. All prompts are in the project repository.
+
+\begin{figure}[h]
+\begin{promptbox}
+\lstinputlisting{prompt_p1_int4.txt}
+\end{promptbox}
+\caption{P1 task description at int4 as sent to the LLM. The dump lines of conv1 row 0 are cut here; the LLM
+receives them in full.}\label{fig:prompt-p1}
+\end{figure}
+
+\clearpage
+\subsection{P2}\label{app:prompt-p2}
+P2 uses the P1 task description up to the edit language and replaces the answer format with chunked delivery
+(\cref{fig:prompt-p2}). Each chunk file holds the same dump format as P1.
+\begin{figure}[h]
+\begin{promptbox}
+\lstinputlisting{prompt_p2_int4.txt}
+\end{promptbox}
+\caption{P2 task description at int4: the parts that differ from P1, and the start of the first chunk. Long lines are
+cut here.}\label{fig:prompt-p2}
+\end{figure}
+
+\clearpage
+\subsection{P3}\label{app:prompt-p3}
+The P3 task asks the LLM to quantize the float network itself (\cref{fig:prompt-p3}). It names neither RTN nor the
+accuracy of a quantized network; it gives only the float accuracy.
+\begin{figure}[h]
+\begin{promptbox}
+\lstinputlisting{prompt_p3.txt}
+\end{promptbox}
+\caption{P3 task description, as read by the subagent, and the start of the first chunk file. Long lines are cut
+here.}\label{fig:prompt-p3}
+\end{figure}
+
+\clearpage
+\subsection{P4}\label{app:prompt-p4}
+P4 adds the BN statistics to the P3 task and runs from the command line with all tools disabled, so the ``No tools''
+rule is dropped and the chunks arrive as messages (\cref{fig:prompt-p4}). The same text was sent to every LLM.
+\begin{figure}[h]
+\begin{promptbox}
+\lstinputlisting{prompt_p4.txt}
+\end{promptbox}
+\caption{P4 task description as sent from the command line, and the start of the first chunk message. Long lines
+are cut here.}\label{fig:prompt-p4}
+\end{figure}

@@ -1,0 +1,20 @@
+**Summary**
+
+**Main idea: preserve each kernel's sum, not just each individual weight.** Rounding each weight to the nearest code gives the smallest error per weight. But within a 3×3 kernel (or an fc row) the rounding errors often all lean the same way, so their total can reach ±1–2 steps.
+
+That total matters for two reasons:
+- **Smooth images.** Natural images and feature maps are locally smooth, so a conv kernel's response depends heavily on the sum of its weights, i.e. its DC gain.
+- **Positive inputs.** After conv1, every layer's input is post-ReLU (and pooled) and therefore non-negative. A biased kernel sum therefore acts like a systematic bias shift, which accumulates through the network and through global average pooling into the logits.
+
+**What I did, layer by layer:**
+- **conv1:** In each kernel I flipped the rounding direction of the code(s) whose fractional part was closest to 0.5, until the kernel's sum of codes matched the float sum to within about ±0.5 step. I also set each row's scale to the least-squares optimum for its codes (`scale·(u·q)/(q·q)`).
+- **conv2, conv3, conv4:** Same rounding-flip procedure applied per input-channel kernel. Each flip was chosen to cost as little extra per-weight error as possible: only codes with fractional parts near 0.5 were moved, and only by one step. Kernels already within about ±0.5 were left alone. Scales and biases were not changed.
+- **fc:** Same idea applied per output row across all 48 inputs, since the GAP features are all positive. Rows 0, 2, 3, 4, 6 and 9 were corrected. The other rows were already balanced.
+
+**Why I didn't change biases:** a bias correction would need the mean activation of each input channel, which can't be known without data or BatchNorm statistics. Matching kernel sums removes the same systematic shift without needing those means, at only a small cost in per-weight error.
+
+**Caveats:**
+- I couldn't run the network, so the effect on accuracy is unverified.
+- All the arithmetic was done by hand across thousands of kernels, so a few individual flips may be miscomputed.
+- I only optimized scales for conv1.
+- Each edit is a ±1 change on a code that was already a near-tie, so even an occasional mistake should cost little.

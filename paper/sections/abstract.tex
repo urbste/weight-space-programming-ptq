@@ -1,0 +1,13 @@
+We give frontier large language models (LLMs) the complete weights of a 20k-parameter CIFAR-10 CNN as text and ask
+them to produce a 4-bit network without tools, without data and without running the network. The small scale is a
+deliberate control that isolates in-context numerical reasoning; we do not propose LLMs as a replacement for PTQ code.
+Per-channel round-to-nearest (RTN) lowers test accuracy from 81.4\% to 60.4\%. Told that rounding fails, Claude and GPT
+models independently balance the rounding errors within each 3$\times$3 kernel, the kernel step of the data-free method
+SQuant. \textbf{GPT-6.2-Sol, working one layer per answer, reaches 80.17\%}, 0.5\,pp below AdaRound and GPTQ with
+1,024 calibration images: it also corrects the biases from activation means it estimates from the weights and invents
+a new rule for the classifier. Given only the float weights, it reaches 79.29\%, while the Claude and DeepSeek models
+fall back to rounding. A first-order error model, validated on data, explains the rule: the per-kernel error sum sets
+the mean shift of every output. On a depthwise-separable network, where the rule alone gives 59.7\%, GPT-6.2-Sol
+reaches 79.32\% by other means, among them turning 42 dead channels into finer correction terms. Given the 4-bit
+network inside a Hailo accelerator archive, Opus~5.5 lifts accuracy from 50.1\% to 77.2\% without any data, a repair
+that applies where calibrated methods cannot run.

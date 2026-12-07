@@ -1,24 +1,21 @@
 """Architecture figure: CIFAR-10 example images -> the five layers with real channel activations of one image.
-python analysis/fig_architecture.py -> paper/figs/architecture.svg
+python analysis/fig_architecture.py -> paper/figs/architecture.pdf (+ .svg)
 """
 import os
 import sys
 from pathlib import Path
 
-import matplotlib
 import numpy as np
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "analysis")]
 os.chdir(ROOT)
 from data import CLASSES, load_raw, normalize  # noqa: E402
 from ptq_eval import load_layers  # noqa: E402
 from quant import conv3x3, maxpool2, relu  # noqa: E402
+from plotstyle import plt, save  # noqa: E402
 
-plt.rcParams.update({"font.size": 8, "svg.fonttype": "none", "figure.dpi": 120})
+plt.rcParams.update({"axes.spines.left": False, "axes.spines.bottom": False})
 (_, _), (xt, yt) = load_raw()
 fl = load_layers("exports/float32_folded.npz")
 
@@ -34,7 +31,7 @@ a4 = relu(conv3x3(a3, fl["conv4"]["weight"], fl["conv4"]["bias"]))
 logits = a4.mean((2, 3)) @ fl["fc"]["weight"].T + fl["fc"]["bias"]
 pred = int(logits.argmax())
 
-fig = plt.figure(figsize=(7.4, 3.9))
+fig = plt.figure(figsize=(6.0, 3.16))
 ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 100); ax.set_ylim(0, 52.7); ax.axis("off")
 GREY = "0.35"
 
@@ -100,5 +97,5 @@ ax.text(bx + 5, yc - 9.9, f"argmax: {CLASSES[pred]}", ha="center", va="top", fon
 
 ax.text(50, 3.6, "3 x 3 kernels, stride 1, padding 1. BatchNorm is folded into weight and bias. Maps: the first 5 channels of each "
         "layer for the highlighted image.", ha="center", fontsize=5.8, color=GREY)
-fig.savefig(ROOT / "paper/figs/architecture.svg")
+save(fig, ROOT / "paper/figs/architecture")
 print("pred", CLASSES[pred], "true", CLASSES[yt[idx[show]]])

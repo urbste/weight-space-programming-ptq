@@ -1,0 +1,15 @@
+BEGIN CHUNK 11
+Q fc 0 1 -14
+Q fc 1 23 -2
+Q fc 1 24 3
+Q fc 1 5 -5
+Q fc 2 22 -11
+Q fc 2 44 -7
+Q fc 3 32 -5
+Q fc 3 42 -3
+Q fc 4 12 -8
+Q fc 4 26 -15
+Q fc 6 27 -11
+Q fc 7 35 12
+Q fc 9 21 1
+END CHUNK 11

@@ -1,0 +1,41 @@
+\section{Harnesses and audit}\label{app:gpt}
+
+\para{Claude.} We use the API models \texttt{claude-opus-5-5}, \texttt{claude-sonnet-5-5}, \texttt{claude-haiku-5-5}
+and \texttt{claude-fable-5-2}. P1--P3 ran as subagents that could call only the file-reading tool on their task files,
+which only delivers the input. P4 ran from the command line with all tools disabled (\verb|claude -p --tools ""|), one
+chunk per message in one session, at \verb|--effort high|, because API safeguards blocked the subagent route for Opus
+5.5 and Sonnet 5.5 (\cref{sec:limits}). The Opus 5.5 repeats in P1 and P2 (\cref{app:repeats}) and the Hailo run ran
+the same way; the subagent runs used extended thinking at the session default. An edit derived only in hidden
+thinking and never written in the answer counts as no edit.
+
+\para{GPT.} The GPT models ran through the Codex CLI (\texttt{codex exec}, \texttt{llm/run\_codex.sh}). The user
+configuration is ignored (no plugins, MCP servers or custom instructions), the sandbox is read-only, the working
+directory is an empty folder, and every tool feature is switched off, among them the shell, unified execution, web
+search, apps, plugins, browser and computer use, image tools, multi-agent and the code-mode host. With the code-mode
+host disabled, a tool call fails closed instead of running; every turn logs a corresponding notice. Reasoning effort
+is \texttt{high}. The first message is the task text of the Claude runs; for P2 and P4 the instruction to read the
+chunk files is replaced by delivering each chunk as its own message in the same thread (\texttt{codex exec resume}),
+exactly as in the Claude command-line runs of P4. The parser and scoring are the same as for the Claude runs.
+
+\para{Audit.} Every turn is stored as a JSONL event log. \texttt{llm/audit\_codex.py} counts every item that is not a
+message, reasoning summary or error as a tool call. \Cref{tab:gpttokens} lists the result: no run made a tool call. The Opus 5.5 repeat runs are audited the same way from the JSON output of \verb|claude -p| (\texttt{llm/audit\_cli.py}).
+
+\para{DeepSeek.} DeepSeek V4 Pro ran through the DeepSeek chat completions API (\texttt{llm/run\_deepseek.py}) with
+the same messages as the Codex runs, \texttt{reasoning\_effort} \texttt{high}, streaming, and no tool definitions; the
+script checks every response for tool calls and stores the returned reasoning text next to each answer.
+
+\para{Interruptions.} Runs that stopped at a usage limit were continued in the same thread from the first chunk without
+an answer; no chunk was sent twice and no answer was edited. In two GPT runs a second runner started by mistake truncated one turn's event log while
+the turn was running, and we restored that turn's answer from the log unchanged (\texttt{llm/recover\_turns.py}). In two
+Claude runs the first output was only in hidden reasoning and had to be re-emitted; the original Opus 5.5 P2 run
+stopped after chunk 10, and its conv1 and conv2 edits, written only in hidden reasoning, were re-emitted as text after
+resumption.
+
+\begin{table}[h]
+\centering
+\caption{Token usage and audited tool calls of the DeepSeek V4 Pro runs, the Opus 5.5 repeat runs and the GPT runs.
+Input counts the whole context of every turn, including cached tokens. Thinking tokens are part of the output; they are
+hidden for Claude and GPT and returned as text by DeepSeek.}\label{tab:gpttokens}
+\small
+\input{tables/gpt_tokens.tex}
+\end{table}

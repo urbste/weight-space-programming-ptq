@@ -1,0 +1,83 @@
+% Figure 1: the setting and the four protocols. \input from main.tex (needs tikz, pifont, xcolor and the colours of main.tex).
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize, >={Stealth[length=2.2mm]},
+  card/.style={draw=black!18, rounded corners=3pt, fill=white, drop shadow={opacity=0.12, shadow xshift=0.4mm, shadow yshift=-0.4mm}},
+  code/.style={font=\ttfamily\fontsize{5.6}{6.6}\selectfont, align=left, anchor=north west, inner sep=0pt},
+  lab/.style={font=\sffamily\scriptsize\bfseries, text=black!75},
+  flow/.style={->, line width=0.9pt, draw=black!55},
+  chip/.style={rounded corners=2pt, inner sep=2pt, font=\sffamily\scriptsize\bfseries, text=white},
+]
+% ---------------------------------------------------------------- (1) the network
+\node[card, minimum width=3.15cm, minimum height=3.05cm, anchor=north west] (net) at (0,0) {};
+\node[lab, anchor=north west] at ($(net.north west)+(0.15,-0.12)$) {\circled{1} Trained CNN};
+\foreach \i/\h/\d/\n in {0/1.25/0.10/conv1, 1/1.25/0.16/conv2, 2/0.85/0.24/conv3, 3/0.55/0.34/conv4} {
+  \pgfmathsetmacro{\x}{0.32+0.58*\i}
+  \fill[cfp!25, draw=cfp!70, line width=0.3pt] (\x,-1.95+\h/2) rectangle ++(\d,-\h);
+  \fill[cfp!12, draw=cfp!60, line width=0.3pt] (\x+\d,-1.95+\h/2) -- ++(0.1,0.1) -- ++(0,-\h) -- ++(-0.1,-0.1) -- cycle;
+  \node[font=\sffamily\fontsize{5}{6}\selectfont, text=black!60] at (\x+0.1,-2.78) {\n};
+}
+\fill[cfp!25, draw=cfp!70, line width=0.3pt] (2.62,-1.55) rectangle ++(0.12,-0.8);
+\node[font=\sffamily\fontsize{5}{6}\selectfont, text=black!60] at (2.68,-2.78) {fc};
+\node[font=\sffamily\fontsize{5.5}{6.5}\selectfont, align=left, anchor=north west, text=black!70] at (0.17,-0.5)
+  {20,280 weights \quad CIFAR-10\\[-0.5pt] FP32 \textbf{81.4\%}\; RTN int4 \textcolor{crtn}{\textbf{60.4\%}}};
+% ---------------------------------------------------------------- (2) the text dump
+\node[card, minimum width=4.2cm, minimum height=3.05cm, anchor=north west] (dump) at (3.75,0) {};
+\node[lab, anchor=north west] at ($(dump.north west)+(0.15,-0.12)$) {\circled{2} Weights as text};
+\node[code] at ($(dump.north west)+(0.17,-0.52)$) {%
+\textcolor{black!50}{conv1 r0 scale 0.0635392 bias 0.3771}\\
+conv1 r0 u c0: \textcolor{cclaude}{3.83 -1.47 0.37 -4.49}\\
+\phantom{conv1 r0 u c0: }\textcolor{cclaude}{2.26 -0.49 0.82 -0.91 ...}\\
+conv1 r0 q c0: \textcolor{crtn}{4 -1 0 -4 2 0 1 -1 ...}\\[2pt]
+\textcolor{black!50}{conv2 r3 scale 0.0629463 bias -0.0190}\\
+conv2 r3 u c0: \textcolor{cclaude}{0.83 0.05 0.32 1.02 ...}\\
+conv2 r3 q c0: \textcolor{crtn}{1 0 0 1 1 0 -2 3 0 ...}\\[2pt]
+\textcolor{black!45}{\dots\ 114 rows, 20,280 weights}};
+\node[font=\sffamily\fontsize{5.3}{6}\selectfont, text=black!55, anchor=south west] at ($(dump.south west)+(0.17,0.1)$)
+  {\textcolor{cclaude}{$u=w/s$}: float in steps \quad \textcolor{crtn}{$q$}: RTN integers};
+% ---------------------------------------------------------------- (3) the LLM
+\node[card, minimum width=3.05cm, minimum height=3.05cm, anchor=north west, top color=cclaude!7, bottom color=white] (llm) at (8.55,0) {};
+\node[lab, anchor=north west] at ($(llm.north west)+(0.15,-0.12)$) {\circled{3} Frontier LLM};
+\node[anchor=north, align=center, font=\sffamily\scriptsize] at ($(llm.north)+(0,-0.52)$)
+  {\textcolor{cclaude}{\textbf{Claude}} \,/\, \textcolor{cgpt}{\textbf{GPT}} \,/\, \textcolor{cdeepseek}{\textbf{DeepSeek}}\\[1pt]
+   \fontsize{5.5}{6.5}\selectfont\textcolor{black!65}{reads every weight,}\\[-1pt]
+   \fontsize{5.5}{6.5}\selectfont\textcolor{black!65}{computes in its reasoning}};
+\foreach \t [count=\k] in {code or calculator, data or BN activations, running the network} {
+  \node[anchor=west, font=\sffamily\fontsize{5.6}{6.5}\selectfont, text=black!75] at ($(llm.north west)+(0.22,-1.55-0.33*\k)$)
+    {\textcolor{crtn}{\ding{55}}\; no \t};
+}
+% ---------------------------------------------------------------- (4) the answer
+\node[card, minimum width=3.3cm, minimum height=3.05cm, anchor=north west] (out) at (12.2,0) {};
+\node[lab, anchor=north west] at ($(out.north west)+(0.15,-0.12)$) {\circled{4} Answer as text};
+\node[code] at ($(out.north west)+(0.17,-0.52)$) {%
+\textcolor{black!50}{BEGIN CHUNK 2}\\
+Q conv2 0 3 2 \textcolor{ckb}{\textbf{-3}}\\
+Q conv2 0 6 2 \textcolor{ckb}{\textbf{3}}\\
+Q conv2 0 7 5 \textcolor{ckb}{\textbf{-2}}\\
+\textcolor{black!45}{\dots\ 77 edits}\\
+\textcolor{black!50}{END CHUNK 2}};
+\node[anchor=south west, align=left, font=\sffamily\fontsize{5.6}{6.6}\selectfont, text=black!70] at ($(out.south west)+(0.17,0.12)$)
+  {int4 network, test accuracy:\\[-1pt]
+   \textcolor{cgpt}{\textbf{80.17\%}} GPT-6.2-Sol (P2)\\[-1pt]
+   \textcolor{cclaude}{\textbf{79.52\%}} Opus 5.5 (P2, best of 3)\\[-1pt]
+   \textcolor{black!55}{80.71\% AdaRound, 1,024 images}};
+% ---------------------------------------------------------------- arrows
+\draw[flow] (net.east) -- (dump.west);
+\draw[flow] (dump.east) -- (llm.west);
+\draw[flow] (llm.east) -- (out.west);
+% ---------------------------------------------------------------- protocols
+\def\py{-3.45}
+\node[anchor=north west, font=\sffamily\scriptsize\bfseries, text=black!75] at (0,\py) {Four protocols};
+\foreach \p/\x/\col/\tit/\ina/\inb/\outa in {
+  P1/0/cP12/whole network/{float $u$ + RTN $q$}/{told: 82.1\% $\to$ 60.4\%}/{sparse edits, 1 answer},
+  P2/3.9/cP12/layer by layer/{as P1, in 11 chunks}/{told: 82.1\% $\to$ 60.4\%}/{sparse edits, 1 answer per chunk},
+  P3/7.8/cP34/from float/{float $w$ only, 19 chunks}/{not told about RTN}/{all 20k int4 weights},
+  P4/11.7/cP34/float + BN stats/{as P3 + BatchNorm $\gamma,\beta,\mu,\sigma^2$}/{not told about RTN}/{all 20k int4 weights}} {
+  \node[card, minimum width=3.8cm, minimum height=1.42cm, anchor=north west] (c\p) at (\x,\py-0.38) {};
+  \node[chip, fill=\col, anchor=north west] at ($(c\p.north west)+(0.12,-0.1)$) {\p};
+  \node[anchor=base west, font=\sffamily\scriptsize\bfseries, text=black!80] at ($(c\p.north west)+(0.62,-0.33)$) {\tit};
+  \node[anchor=north west, align=left, font=\sffamily\fontsize{5.6}{6.8}\selectfont, text=black!75]
+    at ($(c\p.north west)+(0.12,-0.52)$) {\textbf{in:}\; \ina\\ \phantom{\textbf{in:}\;}\inb\\ \textbf{out:}\, \outa};
+}
+\draw[decorate, decoration={brace, amplitude=3pt, mirror}, black!45] (0.05,\py-1.88) -- node[below=2pt, font=\sffamily\fontsize{5.6}{6.5}\selectfont, text=black!60] {repair a failing RTN network} (7.65,\py-1.88);
+\draw[decorate, decoration={brace, amplitude=3pt, mirror}, black!45] (7.85,\py-1.88) -- node[below=2pt, font=\sffamily\fontsize{5.6}{6.5}\selectfont, text=black!60] {quantize the float network} (15.45,\py-1.88);
+\end{tikzpicture}

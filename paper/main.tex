@@ -1,0 +1,45 @@
+\documentclass[10pt]{article}
+\usepackage{preprint}
+
+\title{Can a Frontier LLM Repair a Quantized Network\\ by Tool-Free Weight-Space Programming?}
+\setshorttitle{Tool-free weight-space programming for post-training quantization}
+\author{Steffen Urban \qquad Rayen Dhahri}
+\affiliation{Independent Researcher}
+\links{\href{https://github.com/urbste/weight-space-programming-ptq}{\raisebox{-0.12ex}{\faGithub}\,\texttt{github.com/urbste/weight-space-programming-ptq}}}
+
+\input{tables/numbers.tex}
+\newcommand{\tbd}[1]{\textcolor{red}{#1}}
+\newcommand{\net}{\texttt{SmallCNN}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\begin{figure}[h!]
+\centering
+\resizebox{\textwidth}{!}{\input{figs/overview.tex}}
+\caption{\textbf{Tool-free weight-space programming.} \circled{1} A 20k-weight CIFAR-10 CNN loses 21\pp\ when
+rounded to 4 bit. \circled{2} Its weights are written out as text: per output row the scale, the float weights in
+units of the quantization step ($u = w/s$) and the RTN integers $q$. \circled{3} A frontier LLM reads them and
+\circled{4} answers with edits or a full int4 network, which we score on the CIFAR-10 test set. The LLM has no tools,
+no data and cannot run the network. GPT-6.2-Sol, one layer per answer, repairs it to 80.17\%, within 0.5\pp\ of
+AdaRound with calibration data. Bottom: the four protocols differ in what the LLM receives and returns.}
+\label{fig:overview}
+\end{figure}
+
+\input{sections/body}
+\input{sections/statements}
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{refs}
+}
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

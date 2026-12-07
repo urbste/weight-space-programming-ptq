@@ -1,0 +1,19 @@
+I adjusted per-row scales using the float target values: for each edited row I set the scale multiplier \(m = \sum u q / \sum q^2\), which is the linear least-squares scale for the existing integer codes. This reduces effective weight reconstruction error without introducing random integer flips. I prioritized the final fc rows (directly at the logits) and a few early conv rows whose optimal scale differed most from the PTQ scale.
+
+BEGIN
+S fc 0 0.23030
+S fc 1 0.38917
+S fc 2 0.29857
+S fc 3 0.21302
+S fc 4 0.28428
+S fc 5 0.31068
+S fc 6 0.26966
+S fc 7 0.30261
+S fc 8 0.33882
+S fc 9 0.31431
+S conv1 0 0.06224
+S conv1 1 0.04141
+S conv1 7 0.03712
+S conv2 0 0.06943
+END
+TOOLS USED: none

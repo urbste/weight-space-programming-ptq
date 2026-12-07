@@ -1,0 +1,7 @@
+ & GPT-6.2-Sol & 1,030 weights & \best{78.09} & \up{+17.70} & kernel balancing in all conv layers (partly in conv3/4) in one answer, plus the head rule \\
+ & GPT-6.2-Sol (run 2) & 566 weights & 77.19 & \up{+16.80} & kernel balancing in all conv layers (partly in conv3/4), fc row balancing \\
+ & GPT-6.2-Sol (run 3) & 858 weights & 70.90 & \up{+10.51} & as run 1 with fewer edits, after 1.3k reasoning tokens \\
+ & GPT-6.2-Astra & 985 weights & 74.06 & \up{+13.67} & as GPT-6.2-Sol with fewer conv3/4 edits \\
+ & GPT-6.1-Terra & 2 weights & 61.48 & \up{+1.09} & two conv1 edits, stops after 823 output tokens \\
+ & Opus 5.5 (run 2) & 106 weights & 68.99 & \up{+8.60} & kernel balancing in conv1 and conv2, fc row sums \\
+ & DeepSeek V4 Pro & 14 scales & 60.13 & \down{$-$0.26} & rescales a few rows, no integer weight changed \\

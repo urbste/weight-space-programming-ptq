@@ -1,0 +1,487 @@
+I adjusted convolution codes to better preserve the float kernels’ responses to spatially smooth inputs. I centered the classifier weights across classes for each feature and rescaled the preceding ReLU channels to give each feature its own effective quantization step. The bias corrections use approximate activation means, and the resulting accuracy is unmeasured.
+
+BEGIN
+Q conv1 0 0 3 -5
+Q conv1 0 2 6 0
+Q conv1 1 0 8 3
+Q conv1 1 1 0 1
+Q conv1 1 1 5 -1
+Q conv1 2 0 0 1
+Q conv1 2 1 5 0
+Q conv1 3 0 6 1
+Q conv1 3 1 2 1
+Q conv1 4 1 0 1
+Q conv1 4 2 2 0
+Q conv1 4 2 8 4
+Q conv1 6 0 5 5
+Q conv1 6 0 6 -4
+Q conv1 6 1 1 -1
+Q conv1 6 2 3 -1
+Q conv1 6 2 8 -3
+Q conv1 7 1 7 -2
+Q conv2 0 0 8 -3
+Q conv2 0 3 2 -3
+Q conv2 0 5 8 -6
+Q conv2 0 6 0 2
+Q conv2 0 7 5 -2
+B conv2 0 0.2715
+Q conv2 1 0 6 -3
+Q conv2 1 1 5 -3
+Q conv2 1 5 8 1
+Q conv2 1 7 4 3
+B conv2 1 0.6489
+Q conv2 2 1 5 -1
+Q conv2 2 2 2 -3
+Q conv2 2 4 1 2
+Q conv2 2 5 1 1
+Q conv2 2 6 5 3
+Q conv2 2 6 8 4
+Q conv2 2 7 2 -2
+B conv2 2 -1.2034
+Q conv2 3 0 5 -1
+Q conv2 3 1 2 -2
+Q conv2 3 2 6 -4
+B conv2 3 -0.0035
+Q conv2 4 0 6 0
+Q conv2 4 4 3 -5
+Q conv2 4 4 5 -4
+Q conv2 4 6 1 -1
+Q conv2 4 6 7 -1
+B conv2 4 0.3890
+Q conv2 5 1 5 1
+Q conv2 5 2 6 2
+Q conv2 5 4 7 1
+Q conv2 5 5 3 0
+Q conv2 5 6 1 0
+B conv2 5 0.8195
+Q conv2 6 2 1 2
+Q conv2 6 2 4 1
+Q conv2 6 3 8 1
+Q conv2 6 4 2 0
+Q conv2 6 5 6 -2
+Q conv2 6 6 8 -1
+B conv2 6 0.4314
+Q conv2 7 0 3 -5
+Q conv2 7 2 2 0
+Q conv2 7 3 1 1
+Q conv2 7 3 4 1
+Q conv2 7 7 8 -5
+B conv2 7 0.3919
+Q conv2 8 0 0 1
+Q conv2 8 1 6 -3
+Q conv2 8 2 8 0
+Q conv2 8 7 1 -1
+Q conv2 9 0 6 -2
+Q conv2 9 3 1 -1
+Q conv2 9 5 2 0
+Q conv2 9 6 2 -3
+Q conv2 9 6 8 -1
+Q conv2 9 7 8 1
+B conv2 9 0.1009
+Q conv2 10 0 3 -2
+Q conv2 10 1 5 -6
+Q conv2 10 2 6 -2
+Q conv2 10 3 0 -2
+Q conv2 10 5 1 -1
+Q conv2 10 7 1 -2
+Q conv2 10 7 6 -2
+Q conv2 11 0 6 -2
+Q conv2 11 2 4 -4
+Q conv2 11 3 6 1
+Q conv2 11 4 3 4
+Q conv2 11 4 4 -4
+Q conv2 11 6 6 -2
+Q conv2 11 7 2 -2
+B conv2 11 0.2292
+Q conv2 12 0 1 -2
+Q conv2 12 3 5 0
+Q conv2 12 5 1 2
+B conv2 12 0.5558
+Q conv2 13 0 5 -7
+Q conv2 13 6 7 1
+Q conv2 13 7 6 -1
+B conv2 13 0.3972
+Q conv2 14 0 3 2
+Q conv2 14 2 1 -4
+Q conv2 14 2 8 -1
+Q conv2 14 3 3 -6
+Q conv2 14 5 5 -3
+Q conv2 14 6 6 2
+Q conv2 14 7 6 -1
+B conv2 14 0.2105
+Q conv2 15 0 0 0
+Q conv2 15 0 7 0
+Q conv2 15 2 1 3
+Q conv2 15 2 5 -1
+Q conv2 15 4 5 -3
+Q conv2 15 5 5 3
+Q conv3 0 8 2 0
+Q conv3 0 8 4 -1
+Q conv3 0 10 8 0
+Q conv3 1 3 2 -1
+Q conv3 1 8 3 -3
+Q conv3 1 10 5 0
+Q conv3 1 13 2 0
+Q conv3 1 13 5 -1
+B conv3 1 -0.5282
+Q conv3 2 8 3 2
+Q conv3 2 8 8 2
+Q conv3 3 8 5 6
+Q conv3 3 10 6 0
+Q conv3 4 3 2 3
+Q conv3 4 10 3 -4
+Q conv3 5 3 1 -1
+Q conv3 5 3 4 0
+Q conv3 5 8 0 0
+Q conv3 5 13 0 -1
+Q conv3 6 10 8 3
+Q conv3 7 10 2 2
+Q conv3 7 13 7 0
+Q conv3 8 10 2 2
+Q conv3 8 13 3 -2
+Q conv3 9 10 3 -1
+Q conv3 10 8 3 -1
+Q conv3 10 10 6 0
+Q conv3 11 8 0 0
+Q conv3 11 10 4 0
+Q conv3 11 13 3 2
+Q conv3 12 8 3 2
+Q conv3 12 8 8 0
+Q conv3 12 10 6 -3
+Q conv3 12 13 8 0
+Q conv3 13 8 2 1
+Q conv3 14 3 7 -2
+Q conv3 14 13 3 -1
+Q conv3 15 3 5 -1
+Q conv3 15 8 4 2
+Q conv3 15 10 2 3
+Q conv3 15 10 7 -2
+Q conv3 16 10 0 3
+B conv3 16 -0.2086
+Q conv3 17 13 6 -1
+Q conv3 18 8 1 3
+Q conv3 18 13 8 0
+Q conv3 19 8 6 1
+Q conv3 19 10 3 4
+B conv3 19 -0.9125
+Q conv3 20 13 4 -1
+B conv3 20 -0.9834
+Q conv3 21 8 0 -1
+Q conv3 21 13 7 0
+B conv3 21 -0.3016
+Q conv3 22 3 1 1
+Q conv3 22 10 2 -1
+Q conv3 22 13 4 1
+B conv3 22 -0.5254
+Q conv3 23 8 1 -1
+Q conv3 23 10 8 -2
+Q conv3 23 13 7 -2
+B conv3 23 -1.1119
+Q conv3 24 3 1 0
+Q conv3 24 10 8 -4
+Q conv3 25 3 0 3
+Q conv3 25 3 8 -2
+Q conv3 25 8 7 1
+Q conv3 25 10 7 0
+Q conv3 26 8 5 0
+Q conv3 26 10 2 1
+B conv3 26 -0.0856
+Q conv3 27 13 4 1
+Q conv3 28 8 4 1
+Q conv3 28 13 8 -2
+Q conv3 29 3 1 1
+Q conv3 29 13 3 -3
+Q conv3 29 13 4 -2
+B conv3 29 -0.0025
+Q conv3 30 10 2 2
+Q conv3 31 8 3 2
+B conv3 31 -0.4493
+Q conv4 0 10 4 1
+Q conv4 0 25 3 -1
+Q conv4 0 30 6 0
+Q conv4 1 6 0 -5
+Q conv4 1 10 2 -2
+Q conv4 2 3 5 -3
+Q conv4 2 25 0 1
+Q conv4 2 25 6 1
+Q conv4 2 30 7 0
+Q conv4 3 25 1 1
+Q conv4 4 3 4 3
+Q conv4 4 6 2 0
+Q conv4 4 25 7 -1
+Q conv4 5 6 7 -2
+Q conv4 5 10 4 -3
+Q conv4 5 25 4 -3
+Q conv4 5 25 7 -2
+Q conv4 6 3 0 1
+Q conv4 6 6 7 0
+Q conv4 6 25 5 -1
+Q conv4 6 30 3 0
+Q conv4 7 6 1 4
+Q conv4 7 30 0 5
+Q conv4 8 3 4 -1
+Q conv4 8 3 7 -5
+Q conv4 8 10 8 0
+Q conv4 9 6 0 2
+Q conv4 9 30 2 1
+Q conv4 10 6 1 -2
+Q conv4 10 25 0 -1
+Q conv4 11 3 2 0
+Q conv4 11 3 6 2
+Q conv4 11 10 0 -4
+Q conv4 11 25 1 0
+Q conv4 11 25 5 2
+Q conv4 11 30 5 0
+Q conv4 12 3 8 0
+Q conv4 12 10 0 3
+Q conv4 12 10 1 3
+Q conv4 12 25 6 2
+Q conv4 12 30 1 -2
+Q conv4 13 3 6 4
+Q conv4 13 3 7 1
+Q conv4 13 6 8 -2
+Q conv4 13 10 0 0
+Q conv4 13 30 5 -1
+Q conv4 13 30 8 4
+Q conv4 14 6 7 1
+Q conv4 14 10 7 -2
+Q conv4 14 30 6 -3
+Q conv4 15 3 5 0
+Q conv4 15 10 4 -2
+Q conv4 15 10 8 -1
+Q conv4 15 30 0 -1
+Q conv4 16 3 2 1
+Q conv4 16 6 4 2
+Q conv4 17 3 0 1
+Q conv4 17 6 3 5
+Q conv4 17 10 3 -2
+Q conv4 17 30 1 -3
+Q conv4 18 3 4 0
+Q conv4 18 30 1 -4
+Q conv4 19 6 2 0
+Q conv4 19 10 3 0
+Q conv4 19 25 3 -2
+Q conv4 19 25 5 -2
+Q conv4 20 3 1 2
+Q conv4 20 3 6 1
+Q conv4 20 3 7 2
+Q conv4 20 6 3 2
+Q conv4 20 10 6 1
+Q conv4 20 30 5 3
+Q conv4 20 30 6 3
+Q conv4 21 3 7 2
+Q conv4 21 25 8 -1
+Q conv4 21 30 3 4
+Q conv4 22 25 1 -7
+Q conv4 23 6 3 -1
+Q conv4 23 25 3 2
+Q conv4 23 30 5 1
+Q conv4 23 30 8 3
+Q conv4 24 3 4 3
+Q conv4 24 10 1 1
+Q conv4 24 10 4 1
+Q conv4 24 25 3 -1
+Q conv4 24 25 7 0
+Q conv4 24 30 2 4
+Q conv4 25 6 6 6
+Q conv4 25 10 3 -2
+Q conv4 26 25 4 -1
+Q conv4 27 6 7 4
+Q conv4 27 10 7 3
+Q conv4 28 3 3 2
+Q conv4 28 3 7 1
+Q conv4 28 6 2 0
+Q conv4 28 10 0 -6
+Q conv4 28 10 7 0
+Q conv4 28 30 0 -3
+Q conv4 29 3 1 1
+Q conv4 29 3 8 2
+Q conv4 29 25 8 -3
+Q conv4 29 30 4 -4
+Q conv4 30 3 5 0
+Q conv4 30 6 2 1
+Q conv4 31 6 1 -2
+Q conv4 31 10 4 -1
+Q conv4 31 30 3 1
+Q conv4 31 30 5 1
+Q conv4 32 3 8 1
+Q conv4 32 6 6 -1
+Q conv4 32 10 5 -4
+Q conv4 32 30 3 6
+Q conv4 33 25 6 4
+Q conv4 33 25 8 1
+Q conv4 34 10 7 -5
+Q conv4 34 25 4 0
+Q conv4 35 3 7 3
+Q conv4 35 25 2 4
+Q conv4 36 3 7 -1
+Q conv4 36 6 3 -2
+Q conv4 36 10 7 -1
+Q conv4 36 25 3 0
+Q conv4 36 30 4 3
+Q conv4 37 3 4 2
+Q conv4 37 6 5 -1
+Q conv4 37 25 4 0
+Q conv4 38 6 1 3
+Q conv4 38 6 6 -2
+Q conv4 38 10 6 4
+Q conv4 38 25 4 6
+Q conv4 38 30 0 1
+Q conv4 39 3 4 1
+Q conv4 39 6 7 1
+Q conv4 39 10 7 -1
+Q conv4 39 25 5 0
+Q conv4 40 3 8 2
+Q conv4 40 6 4 1
+Q conv4 40 25 3 0
+Q conv4 40 25 6 -4
+Q conv4 41 3 1 -1
+Q conv4 41 10 3 -1
+Q conv4 41 25 4 -1
+Q conv4 42 3 1 1
+Q conv4 42 10 8 3
+Q conv4 42 25 5 -2
+Q conv4 43 3 0 7
+Q conv4 43 25 5 2
+Q conv4 43 30 5 4
+Q conv4 44 6 1 4
+Q conv4 44 10 3 2
+Q conv4 44 25 2 -3
+Q conv4 44 25 4 -2
+Q conv4 44 25 7 3
+Q conv4 45 3 8 -3
+Q conv4 45 6 7 1
+Q conv4 45 10 8 0
+Q conv4 46 3 1 0
+Q conv4 46 6 1 2
+Q conv4 46 25 7 -2
+Q conv4 47 3 1 2
+Q conv4 47 3 8 -3
+Q conv4 47 6 7 0
+Q conv4 47 10 2 1
+Q conv4 47 30 1 -2
+S conv4 0 0.2375792
+B conv4 0 0.6072
+S conv4 1 0.1871107
+B conv4 1 0.13475
+S conv4 3 0.37655055
+B conv4 3 -0.7524
+S conv4 4 0.2494104
+B conv4 4 -0.61812
+S conv4 5 0.2731779
+B conv4 5 0.5184
+S conv4 6 0.6828444
+B conv4 6 -3.24632
+S conv4 7 0.1299012
+B conv4 7 0.74490
+S conv4 8 0.1842426
+B conv4 8 -0.96306
+S conv4 9 0.178745
+B conv4 9 -0.13706
+S conv4 10 0.311193
+B conv4 10 -1.3662
+S conv4 11 0.2821473
+B conv4 11 0.03281
+S conv4 12 0.191691
+B conv4 12 0.71556
+S conv4 13 0.2620458
+B conv4 13 -0.81693
+S conv4 14 0.3273073
+B conv4 14 -0.82821
+S conv4 15 0.3504834
+B conv4 15 -1.70793
+S conv4 16 0.52679625
+B conv4 16 -2.724125
+S conv4 17 0.2682974
+B conv4 17 -0.03587
+S conv4 18 0.4764617
+B conv4 18 -0.57387
+S conv4 19 0.2324455
+B conv4 19 -0.52486
+S conv4 20 0.46176795
+B conv4 20 0.208425
+S conv4 21 0.3300464
+B conv4 21 -0.08312
+S conv4 22 0.1738555
+B conv4 22 0.207805
+S conv4 23 0.2087415
+B conv4 23 -0.36825
+S conv4 24 0.3193659
+B conv4 24 -0.57465
+S conv4 25 0.2463979
+B conv4 25 -1.0808
+S conv4 26 0.2933784
+B conv4 26 -1.076
+S conv4 27 0.2349584
+B conv4 27 -1.12952
+S conv4 28 0.2600208
+B conv4 28 -1.30797
+S conv4 29 0.22670175
+B conv4 29 -0.324375
+S conv4 30 0.3887145
+B conv4 30 -1.13562
+S conv4 31 0.469186
+B conv4 31 -1.364295
+S conv4 32 0.1510962
+B conv4 32 0.3765
+S conv4 33 0.20383805
+B conv4 33 -0.21632
+S conv4 34 0.24516075
+B conv4 34 -0.1536
+S conv4 35 0.27250065
+B conv4 35 -0.382585
+S conv4 36 0.43704275
+B conv4 36 0.133285
+S conv4 37 0.2745
+B conv4 37 -0.91704
+S conv4 38 0.30606035
+B conv4 38 0.96662
+S conv4 39 0.2217943
+B conv4 39 -0.45542
+S conv4 40 0.37708975
+B conv4 40 -1.59528
+S conv4 41 0.38703
+B conv4 41 -1.90836
+S conv4 42 0.2943128
+B conv4 42 -0.1052
+S conv4 43 0.1478633
+B conv4 43 0.088725
+S conv4 44 0.17375735
+B conv4 44 -0.974805
+S conv4 45 0.2240609
+B conv4 45 -1.42996
+S conv4 46 0.3189931
+B conv4 46 -2.388245
+S conv4 47 0.26045625
+B conv4 47 0.3027
+S fc 0 0.2
+S fc 1 0.2
+S fc 2 0.2
+S fc 3 0.2
+S fc 4 0.2
+S fc 5 0.2
+S fc 6 0.2
+S fc 7 0.2
+S fc 8 0.2
+S fc 9 0.2
+B fc 0 0.1079
+B fc 1 -0.0901
+B fc 2 -0.0855
+B fc 3 -0.0982
+B fc 4 -0.0133
+B fc 5 -0.4184
+B fc 6 0.1378
+B fc 7 0.4880
+B fc 9 0.1043
+R fc 0 -2 -4 -6 -6 -5 -3 -5 -4 6 -3 0 -7 1 -3 -7 3 -7 -7 -5 -5 -7 -3 1 -7 2 7 6 -2 -3 -5 -4 -4 -7 5 -6 -6 0 -7 7 2 7 -7 -2 -4 0 4 7 -3
+R fc 1 -6 7 -3 -3 0 -4 7 -4 5 -4 -4 -7 3 -7 -2 4 -4 1 -4 -3 1 -3 -4 -4 1 -2 4 2 -5 -4 -2 -5 -4 -4 -5 -7 -7 -6 -6 -1 -6 7 1 -3 -1 -6 -5 -5
+R fc 2 -3 0 -6 -7 -1 -7 -3 -1 -7 4 -3 -5 0 -4 -3 -7 -3 7 1 -5 -6 -4 -5 -2 -7 -2 -3 -5 2 -7 7 7 6 7 -7 -6 -2 -2 -1 -1 4 -5 -7 5 -4 7 -5 7
+R fc 3 -3 2 -7 -6 -7 -4 -5 0 7 7 7 -4 2 -2 -7 -6 -2 -3 -6 -4 -5 -2 7 -4 2 -5 0 -2 -3 -3 -3 -6 -3 -2 7 0 2 7 -5 6 -6 -4 0 7 -7 -7 4 -7
+R fc 4 -1 5 -3 7 -7 -4 -3 7 -3 -7 -7 7 -4 -6 -7 -6 -4 -3 -5 7 -6 7 -7 -6 -2 -3 -2 7 -7 -5 -7 -6 1 4 -7 2 1 -7 0 -2 -6 -6 -2 4 -7 6 2 3
+R fc 5 -1 -2 -3 -4 -2 -4 -4 -1 -3 -5 4 -3 -6 -5 -4 -7 1 -2 7 -7 -5 -3 -1 7 7 -7 -2 2 -3 7 -6 -5 -5 -7 -4 0 7 1 -7 7 -7 -3 -1 2 -6 -3 -4 1
+R fc 6 7 1 -5 -6 7 -4 -3 -7 -7 0 -3 -4 7 -3 7 -6 -3 -7 -4 -5 -3 5 -6 -7 4 5 -1 -4 -3 -7 -3 -6 7 -7 -1 -4 -3 -4 -4 3 -6 3 5 3 -7 -5 -7 -6
+R fc 7 -6 0 7 -2 -2 7 -4 -3 -1 -7 -2 -3 -7 -4 -2 -6 -5 -2 -7 -5 -6 -7 -3 -5 -1 -6 7 -7 7 -5 -7 -5 -4 1 -2 1 7 3 -2 -7 -6 -6 7 -3 1 -4 -3 0
+R fc 8 -7 -3 -6 -7 -2 -3 -3 1 -1 -4 -3 -6 -4 7 -4 4 7 -4 -3 7 -7 -2 -5 -2 -2 7 -7 -3 -5 -6 -7 -7 0 -3 -4 -1 -7 0 -1 -2 -3 2 1 -7 7 -7 -6 1
+R fc 9 -3 -7 -6 -7 0 -3 -7 2 0 -4 -1 -6 -6 -4 -2 7 -4 1 -2 -5 7 -1 5 -5 -1 -6 5 -3 -3 -5 -6 -2 -2 -5 -2 7 -3 -5 -6 -2 2 -3 2 -5 5 -6 -6 -5
+END
+TOOLS USED: none

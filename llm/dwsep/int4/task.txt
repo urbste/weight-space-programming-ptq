@@ -1,0 +1,85 @@
+You are given the complete trained float32 weights of a small convolutional network for CIFAR-10
+(10 classes: airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck), together with its
+standard 4-bit post-training-quantized version. Your task: edit the 4-bit network so that it
+classifies as accurately as possible.
+
+RULES
+- No tools: no code execution, no calculator, no files, no internet. Do every computation in your own
+  reasoning and write the numbers directly.
+- You cannot run the network. There is no data and there are no BatchNorm statistics: the weights below
+  are all you get.
+- You may only change the quantized network's parameters: integer codes, per-row scales and per-row biases.
+  The result must remain a valid 4-bit network: integer codes in [-7, 7], one positive float
+  scale per output row, one float bias per output row. The architecture stays as it is.
+
+NETWORK
+Input: 3x32x32 RGB image, normalized per channel with mean (0.4914, 0.4822, 0.4465), std (0.2470, 0.2435, 0.2616).
+  stem: Conv2d 3->24, 3x3, padding 1, bias, then ReLU
+  dw1:  depthwise Conv2d 24->24, 3x3, padding 1, groups 24 (output channel c reads only input channel c), bias, then ReLU
+  pw1:  pointwise Conv2d 24->48, 1x1, bias, then ReLU, then MaxPool 2x2
+  dw2:  depthwise Conv2d 48->48, 3x3, padding 1, groups 48, bias, then ReLU
+  pw2:  pointwise Conv2d 48->96, 1x1, bias, then ReLU, then MaxPool 2x2
+  dw3:  depthwise Conv2d 96->96, 3x3, padding 1, groups 96, bias, then ReLU
+  pw3:  pointwise Conv2d 96->128, 1x1, bias, then ReLU, then global average pooling
+  fc:   Linear 128->10 (logits; prediction = argmax)
+The network was trained with BatchNorm after every conv; BatchNorm has been folded into the conv weights and
+biases, so the network above is complete as written.
+
+4-BIT FORMAT AND STARTING POINT
+Every layer is stored as integer codes q in [-7, 7], one positive float scale per output row and one
+float bias per row. The effective weight is w = q * scale[row].
+The given 4-bit network is standard per-channel symmetric round-to-nearest PTQ:
+scale[row] = max|w_float[row]| / 7, q = round(w_float / scale[row]), biases copied unchanged.
+On a held-out split the float32 network scores 83.44% and this 4-bit network scores 46.60%.
+
+DUMP FORMAT (in the chunk files)
+For every layer and output row r:
+  "<layer> r<r> scale <s> bias <b>"                                   the RTN scale and the float bias
+  "<layer> r<r> u ...", one or more lines                              FLOAT32 weights in units of the row's
+                                                                        step: w_float = u * scale
+  "<layer> r<r> q ...", one or more lines                              the RTN INTEGER codes (q = round(u))
+3x3 layers (stem, dw1-dw3): values are grouped per input channel; each group is "c<i>:" followed by the 3x3 kernel
+in row-major order (position p = 3*kh + kw, 0..8). A depthwise row has one group, c0 (its own input channel).
+Long rows are split over several lines (c0-c7, c8-c15, ...).
+1x1 layers (pw1-pw3) and fc: values are the input channels / features in order, split over lines of 16 ("i0:" marks
+the first index on the line).
+Rows whose float weights are all zero are given with scale 1 and all codes 0.
+
+EDIT LANGUAGE (your answer)
+  Q <layer> <row> <in_ch> <pos> <code>     set one code of a 3x3 layer (stem, dw1-dw3; depthwise: in_ch 0)
+  Q <layer> <row> <in> <code>              set one code of a 1x1 layer (pw1-pw3) or fc
+  K <layer> <row> <in_ch> <9 codes>        replace a whole 3x3 kernel (stem, dw1-dw3)
+  R <layer> <row> <codes>                  replace a whole row of a 1x1 layer or fc (24/48/96 codes for pw1/pw2/pw3,
+                                           128 for fc)
+  S <layer> <row> <scale>                  set a row's scale (positive float)
+  B <layer> <row> <bias>                   set a row's bias (float)
+Rows/channels/positions are 0-based. Anything you do not edit stays as in the RTN network. If a parameter
+is edited twice, the later line wins. There is no fixed limit on the number of edits, but your whole answer
+is spread over one response per chunk (see below).
+
+ANSWER FORMAT
+Per chunk, as described under DELIVERY IN CHUNKS.
+
+DELIVERY IN CHUNKS (this experiment)
+The dump is NOT in this file. It is delivered in 12 chunk files, read one after another:
+  chunk01.txt: stem rows 0-23
+  chunk02.txt: dw1 rows 0-23
+  chunk03.txt: pw1 rows 0-47
+  chunk04.txt: dw2 rows 0-47
+  chunk05.txt: pw2 rows 0-47
+  chunk06.txt: pw2 rows 48-95
+  chunk07.txt: dw3 rows 0-95
+  chunk08.txt: pw3 rows 0-31
+  chunk09.txt: pw3 rows 32-63
+  chunk10.txt: pw3 rows 64-95
+  chunk11.txt: pw3 rows 96-127
+  chunk12.txt: fc rows 0-9
+Work strictly chunk by chunk. In EACH response:
+  1. read exactly one chunk file (the next one in order),
+  2. think about that chunk only (you may use everything you have seen so far),
+  3. write the edit lines for the rows of that chunk as plain text, between a line "BEGIN CHUNK <k>" and a
+     line "END CHUNK <k>" (write "BEGIN CHUNK <k>" / "END CHUNK <k>" with nothing between if you make no edits),
+  4. in the same response, read the next chunk file.
+Because every chunk gets its own response, you have the budget to treat EVERY row of every layer; you do not need
+to restrict yourself to a few rows or layers. After the last chunk, send a final message with a short summary
+(what you changed and why) and "TOOLS USED: <every tool call>". Do not repeat the edit lines in the final message.

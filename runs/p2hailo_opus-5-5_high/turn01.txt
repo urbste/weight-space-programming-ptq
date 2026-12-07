@@ -1,0 +1,19 @@
+BEGIN CHUNK 1
+Q conv1 0 0 8 -1
+Q conv1 0 2 1 -1
+Q conv1 1 1 8 2
+Q conv1 2 0 5 3
+Q conv1 2 1 5 0
+Q conv1 2 2 2 -5
+Q conv1 3 1 8 -3
+Q conv1 3 2 4 0
+Q conv1 3 2 5 -2
+Q conv1 4 0 1 -1
+Q conv1 4 1 5 -6
+Q conv1 5 2 6 1
+Q conv1 6 1 1 -1
+Q conv1 6 2 3 -2
+Q conv1 6 2 7 -3
+Q conv1 7 1 2 -1
+Q conv1 7 2 4 1
+END CHUNK 1
